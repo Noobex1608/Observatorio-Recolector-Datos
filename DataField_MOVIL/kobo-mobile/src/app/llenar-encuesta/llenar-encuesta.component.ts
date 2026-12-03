@@ -23,6 +23,7 @@ import { mediaBudgetError } from '../utils/media-limits';
 import { StoragePersistenceService } from '../services/storage-persistence.service';
 import { allowedOptions, choiceFilterOf, pruneCascadeAnswers, showIfMatches, showIfOf } from '../utils/choice-filter';
 import { hoyLocal } from '../utils/fecha-local';
+import { numerarPreguntas } from '../utils/question-numbers';
 
 @Component({
   selector: 'app-llenar-encuesta',
@@ -53,6 +54,8 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
   theme = inject(ThemeService);
 
   formulario: FormDefinition | null = null;
+  /** Número visible de cada pregunta (1.1, 1.2… por sección). */
+  private numeros = new Map<string, string>();
   respuestas: Record<string, any> = {};
   cargando = true;
   errorCarga = '';
@@ -122,6 +125,7 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
       }
       form.step_by_step = true;
       this.formulario = form;
+      this.numeros = numerarPreguntas(form.questions ?? []);
 
       const today = hoyLocal();
       if (form.start_date && today < form.start_date) {
@@ -695,6 +699,10 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
    * Una subpregunta se muestra si su padre está visible y tiene respuesta; con «mostrar solo si se
    * elige…», además, si entre lo elegido en el padre está alguna de esas opciones (ej. «Otro»).
    */
+  numeroDe(pregunta: FormQuestion): string {
+    return this.numeros.get(pregunta.id) ?? String(pregunta.order + 1);
+  }
+
   subpreguntaVisible(pregunta: FormQuestion, profundidad = 0): boolean {
     const parentId = pregunta.parent_question_id;
     if (!parentId || profundidad > 20 || !this.formulario) return true;

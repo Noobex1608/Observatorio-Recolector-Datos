@@ -125,6 +125,15 @@ export class FormBuilderViewModel {
     return trees;
   });
 
+  /** Número visible de cada pregunta (1.1, 1.2… por sección), igual que en las tarjetas. */
+  readonly questionNumbers = computed(() => {
+    const numbers = new Map<string, string>();
+    for (const entries of this.sectionTrees().values()) {
+      for (const entry of entries) numbers.set(entry.question.tempId, entry.displayNumber);
+    }
+    return numbers;
+  });
+
   /** Preguntas con datos faltantes (impiden guardar). */
   readonly incompleteQuestionIds = computed(() =>
     new Set(this.questions().filter((question) => this.questionIssue(question) !== null).map((question) => question.tempId)),
@@ -338,7 +347,12 @@ export class FormBuilderViewModel {
       });
     };
 
-    visit(null, 0, []);
+    // Numeración multinivel: en la sección N las preguntas son N.1, N.2… (subpreguntas N.1.1).
+    // «Sin sección» conserva la numeración simple.
+    const sectionIndex = sectionTempId === null
+      ? -1
+      : this.sections().findIndex((section) => section.tempId === sectionTempId);
+    visit(null, 0, sectionIndex >= 0 ? [sectionIndex + 1] : []);
     return entries;
   }
 

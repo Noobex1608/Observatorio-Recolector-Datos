@@ -371,7 +371,7 @@
             <div class="pregunta-box step-card">
               @if (preguntaActual!.type !== 'NOTE') {
                 <span class="pregunta-label" [id]="'pregunta-' + preguntaActual!.id">
-                  {{ preguntaActual!.order + 1 }}. {{ preguntaActual!.label }}
+                  {{ numeroDe(preguntaActual!) }}. {{ preguntaActual!.label }}
                   @if (preguntaActual!.required) { <span class="required-star">*</span> }
                 </span>
               }
@@ -561,7 +561,7 @@
           <div class="pregunta-box">
             @if (q.type !== 'NOTE') {
               <span class="pregunta-label" [id]="'pregunta-' + q.id">
-                {{ q.order + 1 }}. {{ q.label }}
+                {{ numeroDe(q) }}. {{ q.label }}
                 @if (q.required) { <span class="required-star">*</span> }
               </span>
             }

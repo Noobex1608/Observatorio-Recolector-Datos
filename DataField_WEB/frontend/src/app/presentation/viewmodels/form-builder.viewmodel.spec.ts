@@ -78,6 +78,28 @@ describe('FormBuilderViewModel sections', () => {
     expect(vm.questions().map((question) => question.order)).toEqual([0, 1, 2, 3, 4]);
   });
 
+  it('numbers questions per section (N.1, N.2, subquestions N.1.1) and renumbers when sections move', () => {
+    const vm = TestBed.inject(FormBuilderViewModel);
+    const first = vm.addSection('Perfil')!;
+    const second = vm.addSection('Evaluación')!;
+    const a = vm.addQuestion('TEXT', { sectionTempId: first })!;
+    const b = vm.addQuestion('SINGLE_CHOICE', { sectionTempId: first })!;
+    vm.addSubquestion(b);
+    vm.addQuestion('TEXT', { sectionTempId: second });
+    vm.addQuestion('TEXT', { sectionTempId: second });
+
+    const numbers = (section: string) => vm.getQuestionTreeForSection(section).map((entry) => entry.displayNumber);
+    expect(numbers(first)).toEqual(['1.1', '1.2', '1.2.1']);
+    expect(numbers(second)).toEqual(['2.1', '2.2']);
+
+    vm.moveSection(second, -1);
+    expect(numbers(second)).toEqual(['1.1', '1.2']);
+    expect(numbers(first)).toEqual(['2.1', '2.2', '2.2.1']);
+
+    vm.removeSection(first);
+    expect(vm.getQuestionTreeForSection(null).find((entry) => entry.question.tempId === a)?.displayNumber).toBe('1');
+  });
+
   it('moves sections with all their questions and keeps the saved order in sync', () => {
     const vm = TestBed.inject(FormBuilderViewModel);
     const first = vm.addSection('Uno')!;

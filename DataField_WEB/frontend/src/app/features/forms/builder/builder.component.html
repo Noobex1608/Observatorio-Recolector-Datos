@@ -362,7 +362,7 @@
                     [placeholder]="'forms.builder.sectionPlaceholder' | translate"
                   />
                   <span class="section-count">
-                    {{ vm.getSectionQuestionCount(section.tempId) }} {{ 'forms.builder.sectionQuestionCount' | translate: { count: vm.getSectionQuestionCount(section.tempId) } }}
+                    {{ 'forms.builder.sectionQuestionCount' | translate: { count: vm.getSectionQuestionCount(section.tempId) } }}
                     @if (sectionIncompleteCount(section.tempId) > 0) {
                       · <span class="incomplete-text">{{ 'forms.builder.page.incomplete' | translate: { count: sectionIncompleteCount(section.tempId) } }}</span>
                     }
@@ -434,7 +434,7 @@
                 </button>
                 <div class="section-title-block">
                   <span class="section-count">
-                    {{ vm.getSectionQuestionCount(null) }} {{ 'forms.builder.sectionQuestionCount' | translate: { count: vm.getSectionQuestionCount(null) } }}
+                    {{ 'forms.builder.sectionQuestionCount' | translate: { count: vm.getSectionQuestionCount(null) } }}
                     @if (sectionIncompleteCount(null) > 0) {
                       · <span class="incomplete-text">{{ 'forms.builder.page.incomplete' | translate: { count: sectionIncompleteCount(null) } }}</span>
                     }
@@ -1310,7 +1310,7 @@
             @for (question of previewSummaryQuestions(); track question.tempId; let index = $index) {
               <div class="preview-question">
                 <p class="preview-label">
-                  <strong>{{ index + 1 }}. {{ question.displayLabel }}</strong>
+                  <strong>{{ question.displayNumber }}. {{ question.displayLabel }}</strong>
                   @if (question.required) {
                     <span>*</span>
                   }
@@ -1425,7 +1425,7 @@
               @for (question of modalPreviewQuestions(); track question.tempId; let index = $index) {
                 <fieldset class="collect-question">
                   <legend>
-                    {{ index + 1 }}. {{ question.displayLabel }}
+                    {{ question.displayNumber }}. {{ question.displayLabel }}
                     @if (question.required) {
                       <span>*</span>
                     }
