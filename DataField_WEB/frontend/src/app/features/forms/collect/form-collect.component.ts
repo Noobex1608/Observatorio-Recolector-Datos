@@ -10,6 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { normalizeTextFormat, textFormatError, textFormatInput, textFormatOf } from '@core/utils/text-format';
 import { maxVideoSeconds, readVideoDuration } from '@core/utils/video-duration';
 import { allowedOptions, choiceFilterOf, pruneCascadeAnswers, showIfMatches, showIfOf } from '@core/utils/choice-filter';
+import { SignaturePadComponent } from '@shared/components/signature-pad/signature-pad.component';
 
 /** Avance de una encuesta pública guardado en la pestaña para sobrevivir a una recarga. */
 interface SavedProgress {
@@ -38,6 +39,7 @@ interface QuestionVisualMeta {
     MatIconModule,
     MatProgressSpinnerModule,
     RouterLink,
+    SignaturePadComponent,
     TranslateModule,
   ],
   template: `
@@ -315,8 +317,12 @@ interface QuestionVisualMeta {
                       }
                     }
                     @case ('SIGNATURE') {
-                      <input class="text-input" type="file" accept="image/*" capture="user"
-                        (change)="captureMedia(question, $event)" [attr.aria-label]="'forms.collect.page.signatureFile' | translate" />
+                      <app-signature-pad
+                        [label]="question.label"
+                        [penColor]="question.properties?.pen_color"
+                        [backgroundColor]="question.properties?.background_color"
+                        [value]="answers()[question.id]"
+                        (valueChange)="setAnswer(question.id, $event)" />
                     }
                     @case ('CALCULATE') {
                       <p class="question-help">{{ 'forms.collect.page.calculated' | translate }}</p>

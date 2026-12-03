@@ -1103,7 +1103,12 @@
         "accept": "I agree to take part",
         "decline": "I do not agree",
         "scanPlaceholder": "Type or scan the code",
-        "signatureFile": "Attach signature image",
+        "signature": {
+          "area": "signature box",
+          "placeholder": "Sign inside the box",
+          "clear": "Clear",
+          "done": "Signature captured"
+        },
         "calculated": "Result calculated when the answers are sent.",
         "weakSignal": "Weak signal: if you can, move near a window or outdoors and capture again.",
         "recapture": "Capture again",

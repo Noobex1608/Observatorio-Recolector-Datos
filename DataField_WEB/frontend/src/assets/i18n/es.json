@@ -1103,7 +1103,12 @@
         "accept": "Acepto participar",
         "decline": "No acepto",
         "scanPlaceholder": "Escriba o escanee el código",
-        "signatureFile": "Adjuntar imagen de firma",
+        "signature": {
+          "area": "recuadro para firmar",
+          "placeholder": "Firme aquí dentro del recuadro",
+          "clear": "Limpiar",
+          "done": "Firma registrada"
+        },
         "calculated": "Resultado calculado al enviar las respuestas.",
         "weakSignal": "Señal débil: si puede, acérquese a una ventana o al aire libre y vuelva a capturar.",
         "recapture": "Volver a capturar",
