@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { FormBuilderViewModel } from './form-builder.viewmodel';
 import { FormService } from '@core/services/form.service';
@@ -237,3 +238,43 @@ describe('FormBuilderViewModel sections', () => {
   });
 });
 
+
+describe('FormBuilderViewModel: carga de escalas Likert', () => {
+  it('conserva las filas que el servidor manda en likert_rows al volver a abrir el formulario', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        FormBuilderViewModel,
+        {
+          provide: FormService,
+          useValue: {
+            // Así responde GET /forms/{id}: options = columnas y las filas aparte.
+            getForm: () => of({
+              id: 'f1',
+              title: 'Expertos',
+              state: 'DRAFT',
+              questions: [{
+                id: 'q1',
+                type: 'LIKERT',
+                label: 'Matriz de valoración',
+                required: true,
+                order: 0,
+                options: ['1', '2', '3', '4', '5'],
+                likert_rows: ['V.1 Pertinencia', 'V.2 Rigor'],
+                likert_columns: ['1', '2', '3', '4', '5'],
+              }],
+            }),
+          },
+        },
+        { provide: ProjectService, useValue: { getProjects: () => [] } },
+      ],
+    });
+    const vm = TestBed.inject(FormBuilderViewModel);
+
+    await vm.loadForm('f1');
+
+    const question = vm.questions()[0];
+    expect(question.likertRows).toEqual(['V.1 Pertinencia', 'V.2 Rigor']);
+    expect(question.likertColumns).toEqual(['1', '2', '3', '4', '5']);
+    expect(vm.isDirty()).toBe(false);
+  });
+});

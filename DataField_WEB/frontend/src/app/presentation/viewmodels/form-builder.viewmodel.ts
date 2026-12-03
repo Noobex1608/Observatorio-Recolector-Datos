@@ -1244,6 +1244,10 @@ export class FormBuilderViewModel {
   private normalizeLikertRows(question: FormQuestion): string[] {
     if (question.type !== 'LIKERT') return [];
 
+    // GET /forms/{id} manda las filas aparte (likert_rows) y en options solo las columnas.
+    const sentRows = (question.likert_rows ?? []).map((row) => String(row)).filter((row) => row.trim().length > 0);
+    if (sentRows.length > 0) return sentRows;
+
     if (question.options && !Array.isArray(question.options) && Array.isArray(question.options.rows)) {
       return question.options.rows.length > 0 ? question.options.rows.map((row) => String(row)) : [...DEFAULT_LIKERT_ROWS];
     }
@@ -1253,6 +1257,9 @@ export class FormBuilderViewModel {
 
   private normalizeLikertColumns(question: FormQuestion): string[] {
     if (question.type !== 'LIKERT') return [];
+
+    const sentColumns = (question.likert_columns ?? []).map((column) => String(column)).filter((column) => column.trim().length > 0);
+    if (sentColumns.length > 0) return sentColumns;
 
     if (question.options && !Array.isArray(question.options) && Array.isArray(question.options.columns)) {
       return question.options.columns.length > 0
