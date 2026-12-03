@@ -13,7 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormQuestion } from '@core/services/form.service';
-import { PieChartComponent } from '@presentation/components/charts/pie-chart.component';
+import { ChoiceChartComponent } from '@presentation/components/charts/choice-chart.component';
 import { GpsResultsMapComponent } from './gps-results-map.component';
 import { FormResponseRow, FormResponsesViewModel } from '@presentation/viewmodels/form-responses.viewmodel';
 import { AnswerViewerComponent } from '@shared/components/answer-viewer/answer-viewer.component';
@@ -33,7 +33,7 @@ import { QualityIssueKind, reviewResponses } from '@core/utils/response-quality'
     MatIconModule,
     MatProgressSpinnerModule,
     MatTableModule,
-    PieChartComponent,
+    ChoiceChartComponent,
     GpsResultsMapComponent,
     AnswerViewerComponent,
     TranslateModule,

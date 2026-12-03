@@ -883,7 +883,21 @@
         "totalSelections": "Total de selecciones",
         "mainAnswer": "Respuesta principal",
         "responses": "respuestas",
-        "topFrequency": "Mayor frecuencia"
+        "topFrequency": "Mayor frecuencia",
+        "kindLabel": "Tipo de gráfico",
+        "kind": {
+          "auto": "Automático",
+          "donut": "Anillo",
+          "bars": "Barras"
+        },
+        "orderLabel": "Cambiar el orden de las opciones",
+        "orderCount": "Mayor a menor",
+        "orderForm": "Orden del formulario",
+        "selections": "selecciones",
+        "others": "Otras {{count}} opciones",
+        "hideOthers": "Mostrar menos",
+        "showZeros": "Mostrar {{count}} opciones sin respuestas",
+        "hideZeros": "Ocultar las {{count}} opciones sin respuestas"
       },
       "tableTitle": "Datos recolectados",
       "empty": "Aun no hay respuestas para este formulario.",
@@ -1922,6 +1936,7 @@
     "section3": "3. MUESTRA DE ENVÍOS RECIENTES",
     "footer": "Universidad Laica Eloy Alfaro de Manabí (ULEAM) — ULEAM DataField",
     "page": "Página {{page}} de {{total}}",
-    "filePrefix": "resumen_resultados"
+    "filePrefix": "resumen_resultados",
+    "noAnswersRow": "Sin respuestas ({{count}})"
   }
 }

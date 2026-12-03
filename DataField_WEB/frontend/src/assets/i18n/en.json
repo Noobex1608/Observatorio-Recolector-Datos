@@ -883,7 +883,21 @@
         "totalSelections": "Total selections",
         "mainAnswer": "Main answer",
         "responses": "responses",
-        "topFrequency": "Top frequency"
+        "topFrequency": "Top frequency",
+        "kindLabel": "Chart type",
+        "kind": {
+          "auto": "Automatic",
+          "donut": "Donut",
+          "bars": "Bars"
+        },
+        "orderLabel": "Change the order of the options",
+        "orderCount": "Most to least",
+        "orderForm": "Form order",
+        "selections": "selections",
+        "others": "{{count}} other options",
+        "hideOthers": "Show less",
+        "showZeros": "Show {{count}} options with no answers",
+        "hideZeros": "Hide the {{count}} options with no answers"
       },
       "tableTitle": "Collected data",
       "empty": "There are no responses for this form yet.",
@@ -1922,6 +1936,7 @@
     "section3": "3. SAMPLE OF RECENT SUBMISSIONS",
     "footer": "Universidad Laica Eloy Alfaro de Manabí (ULEAM) — ULEAM DataField",
     "page": "Page {{page}} of {{total}}",
-    "filePrefix": "results_summary"
+    "filePrefix": "results_summary",
+    "noAnswersRow": "No answers ({{count}})"
   }
 }

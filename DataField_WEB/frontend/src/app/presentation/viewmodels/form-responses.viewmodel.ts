@@ -2,6 +2,7 @@ import type { ResponseCorrection } from '@core/services/data-center.service';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Form, FormQuestion, FormService, FormShare, ResponseFilters } from '@core/services/form.service';
 import { PdfExportService } from '@core/services/pdf-export.service';
+import { ChartPreferencesService } from '@core/services/chart-preferences.service';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -29,6 +30,7 @@ export interface QuestionChart {
 export class FormResponsesViewModel {
   private formService = inject(FormService);
   private pdfExportService = inject(PdfExportService);
+  private chartPreferences = inject(ChartPreferencesService);
   private translate = inject(TranslateService);
 
   form = signal<Form | null>(null);
@@ -253,6 +255,7 @@ export class FormResponsesViewModel {
         responses: this.responses(),
         stats: this.stats(),
         shares: this.shares(),
+        chartPreferences: this.chartPreferences.all(),
       });
 
       if (formId) {
