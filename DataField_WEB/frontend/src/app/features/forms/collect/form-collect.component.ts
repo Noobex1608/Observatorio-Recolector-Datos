@@ -10,6 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { normalizeTextFormat, textFormatError, textFormatInput, textFormatOf } from '@core/utils/text-format';
 import { maxVideoSeconds, readVideoDuration } from '@core/utils/video-duration';
 import { allowedOptions, choiceFilterOf, pruneCascadeAnswers, showIfMatches, showIfOf } from '@core/utils/choice-filter';
+import { SignaturePadComponent } from '@shared/components/signature-pad/signature-pad.component';
 
 /** Avance de una encuesta pública guardado en la pestaña para sobrevivir a una recarga. */
 interface SavedProgress {
@@ -38,6 +39,7 @@ interface QuestionVisualMeta {
     MatIconModule,
     MatProgressSpinnerModule,
     RouterLink,
+    SignaturePadComponent,
     TranslateModule,
   ],
   template: `
@@ -315,8 +317,12 @@ interface QuestionVisualMeta {
                       }
                     }
                     @case ('SIGNATURE') {
-                      <input class="text-input" type="file" accept="image/*" capture="user"
-                        (change)="captureMedia(question, $event)" [attr.aria-label]="'forms.collect.page.signatureFile' | translate" />
+                      <app-signature-pad
+                        [label]="question.label"
+                        [penColor]="question.properties?.pen_color"
+                        [backgroundColor]="question.properties?.background_color"
+                        [value]="answers()[question.id]"
+                        (valueChange)="setAnswer(question.id, $event)" />
                     }
                     @case ('CALCULATE') {
                       <p class="question-help">{{ 'forms.collect.page.calculated' | translate }}</p>
@@ -1665,9 +1671,20 @@ export class FormCollectComponent implements OnInit {
     const rootQuestions = (byParent.get(null) ?? []).slice().sort((left, right) => left.order - right.order);
     const meta = new Map<string, QuestionVisualMeta>();
 
-    rootQuestions.forEach((root, rootIndex) => {
+    // Numeración multinivel: en la sección N las preguntas son N.1, N.2… (subpreguntas N.1.1).
+    // Las preguntas sin sección conservan la numeración simple.
+    const sectionNumbers = new Map<string, number>();
+    const countersBySection = new Map<string, number>();
+    rootQuestions.forEach((root) => {
       const sectionName = (root.section_name ?? '').trim();
-      this.walkQuestionTree(root, byParent, meta, [rootIndex + 1], 0, sectionName);
+      if (sectionName && !sectionNumbers.has(sectionName)) {
+        sectionNumbers.set(sectionName, sectionNumbers.size + 1);
+      }
+      const position = (countersBySection.get(sectionName) ?? 0) + 1;
+      countersBySection.set(sectionName, position);
+      const sectionNumber = sectionNumbers.get(sectionName);
+      const path = sectionNumber ? [sectionNumber, position] : [position];
+      this.walkQuestionTree(root, byParent, meta, path, 0, sectionName);
     });
 
     return meta;

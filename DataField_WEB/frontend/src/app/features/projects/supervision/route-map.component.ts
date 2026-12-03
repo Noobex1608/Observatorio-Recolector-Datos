@@ -3,6 +3,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestro
 import type * as Leaflet from 'leaflet';
 import { RouteSurvey, RouteZone } from '@core/services/project.service';
 import { TranslateService } from '@ngx-translate/core';
+import { loadLeaflet } from '@core/utils/load-leaflet';
 
 export const ROUTE_COLORS = { inside: '#16805c', outside: '#bc1421', unknown: '#0059a8', weak: '#8a99ab', zone: '#2563eb' };
 
@@ -60,7 +61,7 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
   private async prepararMapa(): Promise<void> {
     const element = this.canvas()?.nativeElement;
     if (!isPlatformBrowser(this.platformId) || !element) return;
-    this.L = await import('leaflet');
+    this.L = await loadLeaflet();
     this.map = this.L.map(element).setView([-1.0, -80.7], 12);
     this.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors', maxZoom: 19,

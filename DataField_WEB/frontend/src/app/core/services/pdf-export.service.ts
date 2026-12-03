@@ -3,6 +3,13 @@ import { TranslateService } from '@ngx-translate/core';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Form, FormQuestion, FormShare } from './form.service';
+import { ChartPreference } from './chart-preferences.service';
+import { DONUT_COLORS, OTHERS_COLOR, chartLayout } from '@core/utils/chart-layout';
+
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 
 export interface PdfExportData {
   form: Form | null;
@@ -16,6 +23,8 @@ export interface PdfExportData {
   }>;
   stats: Record<string, Record<string, number>>;
   shares: FormShare[];
+  /** Tipo y orden elegidos en pantalla por pregunta; sin elegir, el automático. */
+  chartPreferences?: Record<string, ChartPreference>;
 }
 
 @Injectable({
@@ -253,7 +262,9 @@ export class PdfExportService {
 
         const qStats = data.stats[question.id] || {};
 
-        // Caso A: Selección Única, Selección Múltiple o Likert
+        // Caso A: Selección Única, Selección Múltiple o Likert. Misma lógica que el resumen en pantalla
+        // (chart-layout.ts): orden por cantidad, opciones sin respuestas en una sola fila y anillo solo
+        // cuando el gráfico es anillo; con barras, la tabla ya es el gráfico.
         if (['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'LIKERT'].includes(question.type)) {
           let categories: string[] = [];
           if (Array.isArray(question.options)) {
@@ -265,13 +276,18 @@ export class PdfExportService {
             categories = Object.keys(qStats);
           }
 
-          const totalMenciones = Object.values(qStats).reduce((acc, val) => acc + val, 0);
-
-          const tableRows = categories.map((cat) => {
-            const count = qStats[cat] ?? 0;
-            const pct = totalMenciones > 0 ? ((count / totalMenciones) * 100).toFixed(1) : '0.0';
-            return [cat, `${count}`, `${pct}%`, '']; // La columna 4 se dibuja vectorialmente con didDrawCell
+          const pref = data.chartPreferences?.[question.id];
+          const layout = chartLayout(categories, categories.map((cat) => Number(qStats[cat] ?? 0)), {
+            type: question.type, choice: pref?.choice ?? 'auto', order: pref?.order,
           });
+          const maxValue = Math.max(1, ...layout.rows.map((row) => row.value));
+          const tableRows: string[][] = layout.rows.map((row) => [row.category, `${row.value}`, `${row.share.toFixed(1)}%`, '']);
+          if (layout.zeros.length > 0) {
+            tableRows.push([
+              `${t('pdfReport.noAnswersRow', { count: layout.zeros.length })}: ${this.truncate(layout.zeros.join(', '), 300)}`,
+              '0', '0.0%', '',
+            ]);
+          }
 
           autoTable(doc, {
             startY: currentY,
@@ -297,14 +313,18 @@ export class PdfExportService {
               2: { cellWidth: 26, halign: 'center' },
               3: { cellWidth: 60, halign: 'left' },
             },
+            didParseCell: (cellData) => {
+              // La fila de opciones sin respuestas va en gris, para que no compita con los datos.
+              if (cellData.section === 'body' && cellData.row.index >= layout.rows.length) {
+                cellData.cell.styles.textColor = textMuted;
+                cellData.cell.styles.fontStyle = 'italic';
+              }
+            },
             didDrawCell: (cellData) => {
-              // Dibujar la barra de progreso gráfica vectorial sin caracteres Unicode
+              // Barra de distribución vectorial (sin caracteres Unicode), escalada a la opción más elegida.
               if (cellData.column.index === 3 && cellData.section === 'body') {
-                const rowIdx = cellData.row.index;
-                const cat = categories[rowIdx];
-                const count = qStats[cat] ?? 0;
-                const pct = totalMenciones > 0 ? (count / totalMenciones) * 100 : 0;
-
+                const row = layout.rows[cellData.row.index];
+                if (!row) return;
                 const cell = cellData.cell;
                 const padX = 4;
                 const barWidth = cell.width - padX * 2; // se adapta al ancho de celda
@@ -312,41 +332,40 @@ export class PdfExportService {
                 const x = cell.x + padX;
                 const y = cell.y + (cell.height - barHeight) / 2;
 
-                // Barra de fondo gris
                 doc.setFillColor(226, 232, 240);
                 doc.roundedRect(x, y, barWidth, barHeight, 1.5, 1.5, 'F');
 
-                // Barra de progreso rellena
-                if (pct > 0) {
-                  const fillW = Math.max(1.5, Math.min(barWidth, (pct / 100) * barWidth));
-                  doc.setFillColor(...secondaryColor);
-                  doc.roundedRect(x, y, fillW, barHeight, 1.5, 1.5, 'F');
-                }
+                const fillW = Math.max(1.5, Math.min(barWidth, (row.value / maxValue) * barWidth));
+                doc.setFillColor(...secondaryColor);
+                doc.roundedRect(x, y, fillW, barHeight, 1.5, 1.5, 'F');
               }
             },
           });
 
           currentY = (doc as any).lastAutoTable.finalY + 6;
-          const slices = categories.map((name) => ({ name, count: Number(qStats[name] ?? 0) }))
-            .filter((slice) => slice.count > 0);
-          if (slices.length > 0) {
-            checkPageBreak(54);
-            const palette: Array<[number, number, number]> = [
-              [0, 89, 168], [70, 164, 255], [0, 86, 137], [0, 68, 153],
-              [188, 20, 33], [22, 124, 202], [134, 195, 255], [216, 59, 71],
+          if (question.type === 'MULTIPLE_CHOICE' && layout.total > 0 && layout.kind === 'bars') {
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(7);
+            doc.setTextColor(...textMuted);
+            doc.text(t('pdfReport.mentionsNote'), margin, currentY);
+            currentY += 5;
+          }
+
+          if (layout.total > 0 && layout.kind === 'donut') {
+            const slices = [
+              ...layout.visible.map((row, i) => ({ name: row.category, row, color: hexToRgb(DONUT_COLORS[i % DONUT_COLORS.length]) })),
+              ...(layout.othersRow ? [{ name: t('pdfReport.otherOptions'), row: layout.othersRow, color: hexToRgb(OTHERS_COLOR) }] : []),
             ];
-            const visible = slices.slice(0, 7);
-            const otherCount = slices.slice(7).reduce((sum, slice) => sum + slice.count, 0);
-            if (otherCount > 0) visible.push({ name: t('pdfReport.otherOptions'), count: otherCount });
-            const total = visible.reduce((sum, slice) => sum + slice.count, 0);
+            const blockHeight = Math.max(46, slices.length * 5 + 10);
+            checkPageBreak(blockHeight + 2);
             const centerX = margin + 25;
             const centerY = currentY + 22;
             const radius = 20;
             let angle = -Math.PI / 2;
-            visible.forEach((slice, index) => {
-              const sweep = (slice.count / total) * Math.PI * 2;
+            slices.forEach((slice, index) => {
+              const sweep = (slice.row.value / layout.total) * Math.PI * 2;
               const segments = Math.max(2, Math.ceil(sweep / 0.12));
-              doc.setFillColor(...palette[index % palette.length]);
+              doc.setFillColor(...slice.color);
               for (let segment = 0; segment < segments; segment++) {
                 const a = angle + (sweep * segment) / segments;
                 const b = angle + (sweep * (segment + 1)) / segments;
@@ -358,15 +377,24 @@ export class PdfExportService {
               doc.setFont('helvetica', 'normal');
               doc.setFontSize(7.5);
               doc.setTextColor(...textDark);
-              doc.text(`${this.truncate(slice.name, 35)}: ${((slice.count / total) * 100).toFixed(1)}%`,
+              doc.text(`${this.truncate(slice.name, 60)}: ${slice.row.value} (${slice.row.share.toFixed(1)}%)`,
                 margin + 61, currentY + 6.5 + index * 5);
               angle += sweep;
             });
+            // Centro blanco: anillo con el total, igual que en pantalla.
+            doc.setFillColor(255, 255, 255);
+            doc.circle(centerX, centerY, radius * 0.6, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(...textDark);
+            doc.text(`${layout.total}`, centerX, centerY + 1.2, { align: 'center' });
             if (question.type === 'MULTIPLE_CHOICE') {
+              doc.setFont('helvetica', 'italic');
               doc.setFontSize(7);
-              doc.text(t('pdfReport.mentionsNote'), margin + 55, currentY + 48);
+              doc.setTextColor(...textMuted);
+              doc.text(t('pdfReport.mentionsNote'), margin + 55, currentY + blockHeight - 2);
             }
-            currentY += 52;
+            currentY += blockHeight + 4;
           }
         }
         // Caso B: Pregunta Numérica (NUMBER, RATING, RANKING)

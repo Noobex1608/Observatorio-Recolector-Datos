@@ -21,7 +21,7 @@ import { firstValueFrom } from 'rxjs';
 type PreviewMode = 'mobile' | 'web';
 /** Clave de la sección «Sin sección» en los conjuntos de estado de la vista. */
 const NO_SECTION = '__none__';
-type PreviewQuestion = FormQuestionDraft & { displayLabel: string };
+type PreviewQuestion = FormQuestionDraft & { displayLabel: string; displayNumber: string };
 
 @Component({
   selector: 'app-builder',
@@ -786,9 +786,11 @@ export class BuilderComponent implements OnInit, OnDestroy {
   }
 
   private toPreviewQuestions(questions: FormQuestionDraft[]): PreviewQuestion[] {
-    return questions.map((question) => ({
+    const numbers = this.vm.questionNumbers();
+    return questions.map((question, index) => ({
       ...question,
       displayLabel: this.vm.getQuestionDisplayLabel(question),
+      displayNumber: numbers.get(question.tempId) ?? String(index + 1),
     }));
   }
 

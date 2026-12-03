@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { FormBuilderViewModel } from './form-builder.viewmodel';
 import { FormService } from '@core/services/form.service';
@@ -76,6 +77,28 @@ describe('FormBuilderViewModel sections', () => {
     expect(vm.getQuestionTreeForSection(empleo).map((entry) => entry.question.tempId)).toEqual([b, e]);
     expect(vm.questions().map((question) => question.tempId)).toEqual([a, d, c, b, e]);
     expect(vm.questions().map((question) => question.order)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('numbers questions per section (N.1, N.2, subquestions N.1.1) and renumbers when sections move', () => {
+    const vm = TestBed.inject(FormBuilderViewModel);
+    const first = vm.addSection('Perfil')!;
+    const second = vm.addSection('Evaluación')!;
+    const a = vm.addQuestion('TEXT', { sectionTempId: first })!;
+    const b = vm.addQuestion('SINGLE_CHOICE', { sectionTempId: first })!;
+    vm.addSubquestion(b);
+    vm.addQuestion('TEXT', { sectionTempId: second });
+    vm.addQuestion('TEXT', { sectionTempId: second });
+
+    const numbers = (section: string) => vm.getQuestionTreeForSection(section).map((entry) => entry.displayNumber);
+    expect(numbers(first)).toEqual(['1.1', '1.2', '1.2.1']);
+    expect(numbers(second)).toEqual(['2.1', '2.2']);
+
+    vm.moveSection(second, -1);
+    expect(numbers(second)).toEqual(['1.1', '1.2']);
+    expect(numbers(first)).toEqual(['2.1', '2.2', '2.2.1']);
+
+    vm.removeSection(first);
+    expect(vm.getQuestionTreeForSection(null).find((entry) => entry.question.tempId === a)?.displayNumber).toBe('1');
   });
 
   it('moves sections with all their questions and keeps the saved order in sync', () => {
@@ -215,3 +238,43 @@ describe('FormBuilderViewModel sections', () => {
   });
 });
 
+
+describe('FormBuilderViewModel: carga de escalas Likert', () => {
+  it('conserva las filas que el servidor manda en likert_rows al volver a abrir el formulario', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        FormBuilderViewModel,
+        {
+          provide: FormService,
+          useValue: {
+            // Así responde GET /forms/{id}: options = columnas y las filas aparte.
+            getForm: () => of({
+              id: 'f1',
+              title: 'Expertos',
+              state: 'DRAFT',
+              questions: [{
+                id: 'q1',
+                type: 'LIKERT',
+                label: 'Matriz de valoración',
+                required: true,
+                order: 0,
+                options: ['1', '2', '3', '4', '5'],
+                likert_rows: ['V.1 Pertinencia', 'V.2 Rigor'],
+                likert_columns: ['1', '2', '3', '4', '5'],
+              }],
+            }),
+          },
+        },
+        { provide: ProjectService, useValue: { getProjects: () => [] } },
+      ],
+    });
+    const vm = TestBed.inject(FormBuilderViewModel);
+
+    await vm.loadForm('f1');
+
+    const question = vm.questions()[0];
+    expect(question.likertRows).toEqual(['V.1 Pertinencia', 'V.2 Rigor']);
+    expect(question.likertColumns).toEqual(['1', '2', '3', '4', '5']);
+    expect(vm.isDirty()).toBe(false);
+  });
+});

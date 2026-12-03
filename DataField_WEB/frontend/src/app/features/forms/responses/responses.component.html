@@ -230,7 +230,7 @@
                 <h3>{{ chart.label }}</h3>
                 <p>{{ ('forms.responses.chartTypes.' + chart.type) | translate }}</p>
               </header>
-              <app-pie-chart [categories]="chart.categories" [values]="chart.values" [isDonut]="true" height="200px" />
+              <app-choice-chart [questionId]="chart.questionId" [type]="chart.type" [categories]="chart.categories" [values]="chart.values" />
               @if (chart.type === 'MULTIPLE_CHOICE') { <p class="chart-note">{{ 'forms.responses.page.charts.multipleNote' | translate }}</p> }
             </article>
           }

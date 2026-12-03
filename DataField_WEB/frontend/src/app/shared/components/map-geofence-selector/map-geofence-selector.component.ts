@@ -22,6 +22,7 @@ import { GisService, GisSelection, DpaCanton, DpaParroquia } from '@core/service
 import { NotificationService } from '@core/services/notification.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@core/services/language.service';
+import { loadLeaflet } from '@core/utils/load-leaflet';
 
 export interface GeofenceSelectionEvent {
   zone_name: string;
@@ -294,8 +295,7 @@ export class MapGeofenceSelectorComponent implements AfterViewInit, OnDestroy {
     if (!this.isBrowser) return;
 
     try {
-      const L = await import('leaflet');
-      this.LInstance = L.default || L;
+      this.LInstance = await loadLeaflet();
       this.initMap();
     } catch (err) {
       console.error('[MapGeofenceSelector] Error al cargar Leaflet:', err);

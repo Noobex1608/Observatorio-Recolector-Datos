@@ -15,6 +15,10 @@ import { CommonModule } from '@angular/common';
 import { FormQuestion } from '../../db.service';
 import { MediaStorageService, SignaturePayload } from '../../services/media-storage.service';
 
+function colorOr(value: unknown, fallback: string): string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim() : fallback;
+}
+
 @Component({
   selector: 'app-question-signature',
   standalone: true,
@@ -42,6 +46,22 @@ export class QuestionSignatureComponent implements AfterViewInit, OnDestroy {
   readonly previewUrl = signal<string | null>(null);
 
   private ctx: CanvasRenderingContext2D | null = null;
+
+  /** Colores configurados en el editor (pen_color / background_color), con respaldo si faltan. */
+  penColor(): string {
+    return colorOr(this.question().properties?.['pen_color'], '#1e293b');
+  }
+
+  backgroundColor(): string {
+    return colorOr(this.question().properties?.['background_color'], '#ffffff');
+  }
+
+  /** Pinta el fondo del lienzo para que la imagen guardada lo incluya. */
+  private fillBackground(width: number): void {
+    if (!this.ctx) return;
+    this.ctx.fillStyle = this.backgroundColor();
+    this.ctx.fillRect(0, 0, width, 200);
+  }
   private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
@@ -107,7 +127,8 @@ export class QuestionSignatureComponent implements AfterViewInit, OnDestroy {
     this.ctx.lineWidth = 2.5;
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
-    this.ctx.strokeStyle = '#1e293b';
+    this.ctx.strokeStyle = this.penColor();
+    this.fillBackground(rect.width);
 
     if (currentData) {
       const img = new Image();
@@ -153,6 +174,7 @@ export class QuestionSignatureComponent implements AfterViewInit, OnDestroy {
     const rect = canvas.getBoundingClientRect();
 
     this.ctx.clearRect(0, 0, rect.width, 200);
+    this.fillBackground(rect.width);
     this.isSigned.set(false);
     this.previewUrl.set(null);
     this.valueChange.emit(null);
