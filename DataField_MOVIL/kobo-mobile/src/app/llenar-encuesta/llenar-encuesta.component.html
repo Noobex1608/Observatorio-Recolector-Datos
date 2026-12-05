@@ -448,7 +448,9 @@
                 <app-question-likert
                   [question]="preguntaActual!"
                   [value]="respuestas[preguntaActual!.id]"
+                  [notes]="notasLikert(preguntaActual!.id)"
                   (valueChange)="onLikertChange(preguntaActual!.id, $event)"
+                  (notesChange)="onLikertNotesChange(preguntaActual!.id, $event)"
                 ></app-question-likert>
               }
 
@@ -613,7 +615,7 @@
               @if (avisoCascada(q); as aviso) { <p class="cascade-hint">{{ aviso }}</p> }
             }
             @if (q.type === 'LIKERT') {
-              <app-question-likert [question]="q" [value]="respuestas[q.id]" (valueChange)="onLikertChange(q.id, $event)"></app-question-likert>
+              <app-question-likert [question]="q" [value]="respuestas[q.id]" [notes]="notasLikert(q.id)" (valueChange)="onLikertChange(q.id, $event)" (notesChange)="onLikertNotesChange(q.id, $event)"></app-question-likert>
             }
             @if (q.type === 'SIGNATURE') {
               <app-question-signature [question]="q" [value]="respuestas[q.id]" (valueChange)="onSignatureChange(q.id, $event)"></app-question-signature>

@@ -305,3 +305,74 @@ describe('Subpregunta «solo si se elige Otro»', () => {
     expect('cual' in sent).toBe(false);
   });
 });
+
+describe('Pregunta de ubicación: GPS y mapa', () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
+  const gpsForm = {
+    id: 'f3', title: 'Ubicación', step_by_step: false,
+    questions: [
+      { id: 'lugar', type: 'GPS', label: 'Lugar', order: 0, required: true, properties: { target_lat: -0.95, target_lng: -80.73 } },
+      { id: 'solo_mapa', type: 'GPS', label: 'Punto de riesgo', order: 1, required: false, properties: { location_mode: 'map' } },
+    ],
+  };
+
+  it('las preguntas sin la opción muestran GPS y mapa; el mapa abre en la zona asignada', () => {
+    const { component } = open({ fetchPublicForm: () => of(gpsForm) });
+    const [lugar, soloMapa] = gpsForm.questions as never[];
+    expect(component.locationMode(lugar)).toBe('both');
+    expect(component.locationMode(soloMapa)).toBe('map');
+    expect(component.mapReference(lugar)).toEqual({ latitude: -0.95, longitude: -80.73 });
+    expect(component.mapReference(soloMapa)).toBeNull();
+  });
+
+  it('el punto elegido en el mapa se guarda sin precisión y con su origen', () => {
+    const submitResponse = vi.fn(() => of({ message: 'ok', id: 'r1' }));
+    const { component } = open({ fetchPublicForm: () => of(gpsForm), submitResponse });
+    component.acceptConsent();
+    component.mapOpen.set('lugar');
+
+    component.pickOnMap('lugar', { latitude: -0.9512345, longitude: -80.7298765 });
+
+    expect(component.mapOpen()).toBeNull();
+    expect(component.gpsAnswer('lugar')).toMatchObject({ latitude: -0.9512345, longitude: -80.7298765, accuracy: null, source: 'map' });
+    component.onSubmit();
+    const sent = (submitResponse.mock.calls[0] as unknown[])[1] as Record<string, Record<string, unknown>>;
+    expect(sent['lugar']).toMatchObject({ source: 'map', accuracy: null });
+  });
+});
+
+describe('Matriz Likert con columna de observaciones', () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
+  const matrizForm = {
+    id: 'f4', title: 'Valoración', step_by_step: false,
+    questions: [{
+      id: 'm', type: 'LIKERT', label: 'Matriz', order: 0, required: true,
+      likert_rows: ['Pertinencia', 'Rigor'], likert_columns: ['1', '2', '3', '4', '5'],
+      properties: { likert_observations: true, likert_observations_label: 'Observaciones' },
+    }],
+  };
+
+  it('envía el texto de cada fila aparte de la escala y sin filas vacías', () => {
+    const submitResponse = vi.fn(() => of({ message: 'ok', id: 'r1' }));
+    const { component } = open({ fetchPublicForm: () => of(matrizForm), submitResponse });
+    const matriz = matrizForm.questions[0] as never;
+    component.acceptConsent();
+    expect(component.hasLikertNotes(matriz)).toBe(true);
+    expect(component.likertNotesLabel(matriz)).toBe('Observaciones');
+
+    component.setLikertAnswer('m', 'Pertinencia', '4');
+    component.setLikertAnswer('m', 'Rigor', '5');
+    component.setLikertNote('m', 'Rigor', ' Mejorar las series ');
+    component.setLikertNote('m', 'Pertinencia', '');
+    expect(component.getLikertNote('m', 'Rigor')).toBe(' Mejorar las series ');
+    component.onSubmit();
+
+    const sent = (submitResponse.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
+    expect(sent['m']).toEqual({ Pertinencia: '4', Rigor: '5' });
+    expect(sent['_observaciones']).toEqual({ m: { Rigor: 'Mejorar las series' } });
+  });
+});

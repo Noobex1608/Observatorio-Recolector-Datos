@@ -11,6 +11,8 @@ import { normalizeTextFormat, textFormatError, textFormatInput, textFormatOf } f
 import { maxVideoSeconds, readVideoDuration } from '@core/utils/video-duration';
 import { allowedOptions, choiceFilterOf, pruneCascadeAnswers, showIfMatches, showIfOf } from '@core/utils/choice-filter';
 import { SignaturePadComponent } from '@shared/components/signature-pad/signature-pad.component';
+import { LatLngPoint, LocationPickerComponent, toLatLng } from '@shared/components/location-picker/location-picker.component';
+import { cleanLikertNotes, LIKERT_NOTES_KEY } from '@core/utils/likert-notes';
 
 /** Avance de una encuesta pública guardado en la pestaña para sobrevivir a una recarga. */
 interface SavedProgress {
@@ -39,6 +41,7 @@ interface QuestionVisualMeta {
     MatIconModule,
     MatProgressSpinnerModule,
     RouterLink,
+    LocationPickerComponent,
     SignaturePadComponent,
     TranslateModule,
   ],
@@ -201,17 +204,32 @@ interface QuestionVisualMeta {
                                 </label>
                               }
                             </div>
+                            @if (hasLikertNotes(question)) {
+                              <label class="likert-note">
+                                <span>{{ likertNotesLabel(question) }}</span>
+                                <textarea
+                                  rows="2"
+                                  maxlength="2000"
+                                  [name]="question.id + '-note-m-' + rowIndex"
+                                  [ngModel]="getLikertNote(question.id, row)"
+                                  (ngModelChange)="setLikertNote(question.id, row, $event)"
+                                ></textarea>
+                              </label>
+                            }
                           </fieldset>
                         }
                       </div>
                       <div class="likert-table-wrap">
                         <div
                           class="likert-table"
-                          [style.grid-template-columns]="'minmax(160px, 1.35fr) repeat(' + getLikertColumns(question).length + ', minmax(96px, 1fr))'"
+                          [style.grid-template-columns]="'minmax(160px, 1.35fr) repeat(' + getLikertColumns(question).length + ', minmax(96px, 1fr))' + (hasLikertNotes(question) ? ' minmax(180px, 1.6fr)' : '')"
                         >
                           <span></span>
                           @for (column of getLikertColumns(question); track $index) {
                             <strong>{{ column }}</strong>
+                          }
+                          @if (hasLikertNotes(question)) {
+                            <strong>{{ likertNotesLabel(question) }}</strong>
                           }
                           @for (row of getLikertRows(question); track row; let rowIndex = $index) {
                             <span class="likert-row-label">{{ row }}</span>
@@ -226,6 +244,18 @@ interface QuestionVisualMeta {
                                   [required]="question.required"
                                 />
                               </label>
+                            }
+                            @if (hasLikertNotes(question)) {
+                              <span class="likert-note-cell">
+                                <textarea
+                                  rows="2"
+                                  maxlength="2000"
+                                  [attr.aria-label]="row + ': ' + likertNotesLabel(question)"
+                                  [name]="question.id + '-note-' + rowIndex"
+                                  [ngModel]="getLikertNote(question.id, row)"
+                                  (ngModelChange)="setLikertNote(question.id, row, $event)"
+                                ></textarea>
+                              </span>
                             }
                           }
                         </div>
@@ -330,16 +360,21 @@ interface QuestionVisualMeta {
                     @case ('GPS') {
                       <div class="gps-answer" role="group" [attr.aria-label]="question.label">
                         @let gps = gpsState()[question.id];
+                        @let mode = locationMode(question);
                         @if (gpsAnswer(question.id); as point) {
                           <div class="gps-point">
                             <mat-icon aria-hidden="true">place</mat-icon>
                             <div>
                               <p class="gps-coords">{{ 'forms.collect.page.coords' | translate: { lat: point.latitude, lng: point.longitude } }}</p>
                               <p class="gps-meta">
-                                <span class="gps-accuracy" [class.gps-accuracy--low]="point.accuracy > 30">{{ 'forms.collect.page.accuracy' | translate: { meters: point.accuracy } }}</span>
-                                @if (point.capturedAt) { · {{ 'forms.collect.page.capturedAt' | translate: { date: (point.capturedAt | date: 'short') } }} }
+                                @if (point.accuracy === null) {
+                                  <span>{{ (point.source === 'map' ? 'forms.collect.page.map.chosen' : 'forms.collect.page.map.typed') | translate }}</span>
+                                } @else {
+                                  <span class="gps-accuracy" [class.gps-accuracy--low]="point.accuracy > 30">{{ 'forms.collect.page.accuracy' | translate: { meters: point.accuracy } }}</span>
+                                  @if (point.capturedAt) { · {{ 'forms.collect.page.capturedAt' | translate: { date: (point.capturedAt | date: 'short') } }} }
+                                }
                               </p>
-                              @if (point.accuracy > 30) {
+                              @if (point.accuracy !== null && point.accuracy > 30) {
                                 <p class="gps-meta">{{ 'forms.collect.page.weakSignal' | translate }}</p>
                               }
                             </div>
@@ -350,15 +385,31 @@ interface QuestionVisualMeta {
                             <mat-spinner diameter="18"></mat-spinner> {{ gps?.message }}
                           </p>
                         }
-                        <div class="gps-actions">
-                          <button mat-stroked-button type="button" [disabled]="gps?.state === 'locating'" (click)="captureGps(question.id)">
-                            <mat-icon>my_location</mat-icon>
-                            {{ gpsAnswer(question.id) ? ('forms.collect.page.recapture' | translate) : (gps?.state === 'error' ? ('forms.collect.page.retry' | translate) : ('forms.collect.page.capture' | translate)) }}
-                          </button>
-                          @if (gpsAnswer(question.id) && !question.required) {
-                            <button mat-button type="button" (click)="clearGps(question.id)">Quitar</button>
-                          }
-                        </div>
+                        @if (mapOpen() === question.id) {
+                          <app-location-picker
+                            [value]="gpsAnswer(question.id)"
+                            [reference]="mapReference(question)"
+                            (picked)="pickOnMap(question.id, $event)"
+                            (cancelled)="mapOpen.set(null)" />
+                        } @else {
+                          <div class="gps-actions">
+                            @if (mode !== 'map') {
+                              <button mat-stroked-button type="button" [disabled]="gps?.state === 'locating'" (click)="captureGps(question.id)">
+                                <mat-icon>my_location</mat-icon>
+                                {{ gpsAnswer(question.id)?.source === 'gps' ? ('forms.collect.page.recapture' | translate) : (gps?.state === 'error' ? ('forms.collect.page.retry' | translate) : ('forms.collect.page.capture' | translate)) }}
+                              </button>
+                            }
+                            @if (mode !== 'gps') {
+                              <button mat-stroked-button type="button" (click)="mapOpen.set(question.id)">
+                                <mat-icon>map</mat-icon>
+                                {{ 'forms.collect.page.map.open' | translate }}
+                              </button>
+                            }
+                            @if (gpsAnswer(question.id) && !question.required) {
+                              <button mat-button type="button" (click)="clearGps(question.id)">{{ 'forms.collect.page.map.remove' | translate }}</button>
+                            }
+                          </div>
+                        }
                       </div>
                     }
                   }
@@ -708,6 +759,34 @@ interface QuestionVisualMeta {
         text-align: left;
       }
 
+      .likert-note {
+        display: grid;
+        gap: 0.25rem;
+        margin: 0.25rem 0 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+      }
+
+      .likert-table > .likert-note-cell {
+        place-items: stretch;
+        padding: 0.35rem;
+      }
+
+      .likert-note textarea,
+      .likert-note-cell textarea {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        padding: 0.4rem 0.55rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--card-bg, #fff);
+        color: var(--text-primary);
+        font: inherit;
+        font-size: 0.85rem;
+        resize: vertical;
+      }
+
       .likert-cell {
         cursor: pointer;
 
@@ -1010,18 +1089,56 @@ export class FormCollectComponent implements OnInit {
   /** Estado de la captura GPS en curso por pregunta (la respuesta capturada vive en `answers`). */
   readonly gpsState = signal<Record<string, { state: 'locating' | 'error'; message: string }>>({});
 
-  gpsAnswer(questionId: string): { latitude: number; longitude: number; accuracy: number; capturedAt: string | null } | null {
+  gpsAnswer(questionId: string): {
+    latitude: number; longitude: number; accuracy: number | null; capturedAt: string | null; source: 'gps' | 'map' | 'manual';
+  } | null {
     const answer = this.answers()[questionId];
     if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null;
     const point = answer as Record<string, unknown>;
+    const source = point['source'] === 'map' || point['source'] === 'manual' ? point['source'] : 'gps';
     return typeof point['latitude'] === 'number' && typeof point['longitude'] === 'number'
       ? {
           latitude: point['latitude'],
           longitude: point['longitude'],
-          accuracy: Math.round(Number(point['accuracy'] ?? 0)),
+          // Un punto elegido en el mapa no tiene precisión: no lo midió el dispositivo.
+          accuracy: source === 'gps' ? Math.round(Number(point['accuracy'] ?? 0)) : null,
           capturedAt: typeof point['timestamp'] === 'string' ? point['timestamp'] : null,
+          source,
         }
       : null;
+  }
+
+  /** Pregunta GPS cuyo mapa está abierto (uno a la vez). */
+  readonly mapOpen = signal<string | null>(null);
+
+  /** Cómo se registra la ubicación; las preguntas anteriores a esta opción muestran GPS y mapa. */
+  locationMode(question: FormQuestion): 'both' | 'gps' | 'map' {
+    const mode = question.properties?.location_mode;
+    return mode === 'gps' || mode === 'map' ? mode : 'both';
+  }
+
+  /** Dónde abre el mapa si aún no hay punto: el centro de la zona asignada, si la pregunta tiene una. */
+  mapReference(question: FormQuestion): LatLngPoint | null {
+    const props = (question.properties ?? {}) as Record<string, unknown>;
+    const zone = (props['geofencing'] ?? {}) as Record<string, unknown>;
+    return toLatLng(zone['lat'], zone['lng']) ?? toLatLng(props['target_lat'], props['target_lng']);
+  }
+
+  pickOnMap(questionId: string, point: LatLngPoint): void {
+    this.mapOpen.set(null);
+    this.gpsState.update((current) => {
+      const next = { ...current };
+      delete next[questionId];
+      return next;
+    });
+    this.setAnswer(questionId, {
+      latitude: point.latitude,
+      longitude: point.longitude,
+      accuracy: null,
+      altitude: null,
+      timestamp: new Date().toISOString(),
+      source: 'map',
+    });
   }
 
   /**
@@ -1061,6 +1178,7 @@ export class FormCollectComponent implements OnInit {
           accuracy: Number(position.coords.accuracy.toFixed(1)),
           altitude: position.coords.altitude === null ? null : Number(position.coords.altitude.toFixed(2)),
           timestamp: new Date(position.timestamp).toISOString(),
+          source: 'gps',
         });
       },
       (error) => {
@@ -1223,6 +1341,29 @@ export class FormCollectComponent implements OnInit {
     }
 
     return value;
+  }
+
+  /** La matriz tiene columna de texto libre por fila (p. ej. «Observaciones»). */
+  hasLikertNotes(question: FormQuestion): boolean {
+    return question.properties?.likert_observations === true;
+  }
+
+  likertNotesLabel(question: FormQuestion): string {
+    return question.properties?.likert_observations_label?.trim()
+      || this.translate.instant('forms.builder.likert.observationsDefault');
+  }
+
+  getLikertNote(questionId: string, row: string): string {
+    const notes = this.answers()[LIKERT_NOTES_KEY] as Record<string, Record<string, string>> | undefined;
+    return notes?.[questionId]?.[row] ?? '';
+  }
+
+  setLikertNote(questionId: string, row: string, text: string): void {
+    this.answers.update((answers) => {
+      const notes = { ...((answers[LIKERT_NOTES_KEY] as Record<string, Record<string, string>> | undefined) ?? {}) };
+      notes[questionId] = { ...(notes[questionId] ?? {}), [row]: text ?? '' };
+      return { ...answers, [LIKERT_NOTES_KEY]: notes };
+    });
   }
 
   setLikertAnswer(questionId: string, row: string, value: unknown): void {
@@ -1451,6 +1592,10 @@ export class FormCollectComponent implements OnInit {
       const value = answers[question.id];
       if (format && typeof value === 'string' && value.trim() !== '') answers[question.id] = normalizeTextFormat(format, value);
     }
+    const notes = cleanLikertNotes(answers[LIKERT_NOTES_KEY], (this.form()?.questions ?? [])
+      .filter((question) => this.hasLikertNotes(question) && this.isQuestionActive(question)));
+    if (notes) answers[LIKERT_NOTES_KEY] = notes;
+    else delete answers[LIKERT_NOTES_KEY];
     return answers;
   }
 

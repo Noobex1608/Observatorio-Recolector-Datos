@@ -26,8 +26,12 @@ export class QuestionLikertComponent {
   value = input<LikertValue | null>(null);
   disabled = input<boolean>(false);
 
+  /** Texto de la columna de observaciones, por fila (si la pregunta la tiene). */
+  notes = input<Record<string, string> | null>(null);
+
   // Signal Output
   valueChange = output<LikertValue>();
+  notesChange = output<Record<string, string>>();
 
   // State Signal
   readonly answers = signal<LikertValue>({});
@@ -41,6 +45,18 @@ export class QuestionLikertComponent {
     const q = this.question();
     return Array.isArray(q.likert_columns) ? q.likert_columns : [];
   });
+
+  readonly hasNotes = computed(() => this.question().properties?.likert_observations === true);
+  readonly notesLabel = computed(() => this.question().properties?.likert_observations_label?.trim() || 'Observaciones');
+
+  noteFor(row: string): string {
+    return this.notes()?.[row] ?? '';
+  }
+
+  setNote(row: string, text: string): void {
+    if (this.disabled()) return;
+    this.notesChange.emit({ ...(this.notes() ?? {}), [row]: text });
+  }
 
   readonly progressText = computed<string>(() => {
     const r = this.rows();

@@ -541,6 +541,9 @@
         }
       },
       "likert": {
+        "observations": "Agregar columna de observaciones (texto libre por fila)",
+        "observationsLabel": "Encabezado de la columna",
+        "observationsDefault": "Observaciones",
         "titleLabel": "Titulo de la escala",
         "titlePlaceholder": "Ej. Nivel de satisfaccion",
         "matrixLabel": "Matriz Likert *",
@@ -667,6 +670,12 @@
         "defaultNow": "Establecer valor actual por defecto",
         "gpsHighAccuracy": "Requerir alta precisión de satélite (GPS)",
         "gpsManual": "Permitir ingreso manual si falla la ubicación",
+        "locationMode": {
+          "label": "Cómo se registra la ubicación",
+          "both": "GPS y mapa (el encuestador elige)",
+          "gps": "Solo GPS del dispositivo",
+          "map": "Solo elegir en el mapa"
+        },
         "allowedFiles": "Archivos permitidos",
         "files": {
           "all": "Todos (Fotos, Audio y Video)",
@@ -1119,6 +1128,19 @@
         "coords": "Latitud {{lat}} · Longitud {{lng}}",
         "accuracy": "Precisión ±{{meters}} m",
         "capturedAt": "capturada {{date}}",
+        "map": {
+          "open": "Elegir en el mapa",
+          "hint": "Toque el mapa o arrastre el marcador hasta el lugar. También puede escribir las coordenadas.",
+          "label": "Mapa para elegir la ubicación",
+          "offline": "Sin conexión no se ven las calles del mapa. Puede escribir las coordenadas o usar el GPS.",
+          "latitude": "Latitud",
+          "longitude": "Longitud",
+          "use": "Usar este punto",
+          "cancel": "Cancelar",
+          "remove": "Quitar",
+          "chosen": "Elegido en el mapa",
+          "typed": "Coordenadas escritas a mano"
+        },
         "gps": {
           "unsupported": "Este navegador no permite obtener la ubicación.",
           "insecure": "La ubicación solo está disponible en páginas seguras (https).",

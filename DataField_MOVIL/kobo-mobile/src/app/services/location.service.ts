@@ -21,6 +21,15 @@ export interface GpsLocationPayload {
   } | null;
 }
 
+/**
+ * Respuesta de una pregunta GPS. Un punto elegido en el mapa (`source: 'map'`) o escrito a mano
+ * (`'manual'`) no lo midió el teléfono: no tiene precisión.
+ */
+export interface GpsAnswerPayload extends Omit<GpsLocationPayload, 'accuracy'> {
+  accuracy: number | null;
+  source?: 'gps' | 'map' | 'manual';
+}
+
 /** Tiempo agotado esperando la ubicación (permite reintentar con menor precisión). */
 export class GpsTimeoutError extends Error {}
 

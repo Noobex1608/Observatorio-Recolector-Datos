@@ -87,6 +87,11 @@ export interface FormQuestionProperties {
   default_now?: boolean;
   capture_accuracy?: boolean;
   allow_manual_fallback?: boolean;
+  /** Cómo se registra la ubicación: GPS y mapa (predeterminado), solo GPS o solo mapa. */
+  location_mode?: 'both' | 'gps' | 'map';
+  /** Matriz Likert: columna de texto libre por fila (p. ej. «Observaciones»). */
+  likert_observations?: boolean;
+  likert_observations_label?: string;
   target_lat?: number | null;
   target_lng?: number | null;
   radius_meters?: number | null;

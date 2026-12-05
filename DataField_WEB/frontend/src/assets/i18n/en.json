@@ -541,6 +541,9 @@
         }
       },
       "likert": {
+        "observations": "Add a comments column (free text per row)",
+        "observationsLabel": "Column heading",
+        "observationsDefault": "Comments",
         "titleLabel": "Scale title",
         "titlePlaceholder": "E.g. Satisfaction level",
         "matrixLabel": "Likert matrix *",
@@ -667,6 +670,12 @@
         "defaultNow": "Use the current value by default",
         "gpsHighAccuracy": "Require high-accuracy satellite GPS",
         "gpsManual": "Allow manual entry if location fails",
+        "locationMode": {
+          "label": "How the location is recorded",
+          "both": "GPS and map (the collector chooses)",
+          "gps": "Device GPS only",
+          "map": "Pick on the map only"
+        },
         "allowedFiles": "Allowed files",
         "files": {
           "all": "All (photos, audio and video)",
@@ -1119,6 +1128,19 @@
         "coords": "Latitude {{lat}} · Longitude {{lng}}",
         "accuracy": "Accuracy ±{{meters}} m",
         "capturedAt": "captured {{date}}",
+        "map": {
+          "open": "Pick on the map",
+          "hint": "Tap the map or drag the marker to the place. You can also type the coordinates.",
+          "label": "Map to pick the location",
+          "offline": "Offline, the map streets don't load. You can type the coordinates or use GPS.",
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "use": "Use this point",
+          "cancel": "Cancel",
+          "remove": "Remove",
+          "chosen": "Picked on the map",
+          "typed": "Coordinates typed by hand"
+        },
         "gps": {
           "unsupported": "This browser cannot get the location.",
           "insecure": "Location is only available on secure pages (https).",

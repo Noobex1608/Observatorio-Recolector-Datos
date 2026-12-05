@@ -149,6 +149,13 @@ final class XlsFormExporter
                 case 'NOTE':
                     $survey[] = array_merge($base, ['type' => 'note', 'required' => '']);
                     break;
+                case 'GPS':
+                    $survey[] = array_merge($base, ['type' => 'geopoint', 'appearance' => match ($properties['location_mode'] ?? 'both') {
+                        'gps' => 'gps-only',
+                        'map' => 'placement-map map-only',
+                        default => 'placement-map',
+                    }]);
+                    break;
                 default:
                     $survey[] = array_merge($base, ['type' => [
                         'NUMBER' => 'decimal', 'DATE' => 'date', 'TIME' => 'time', 'DATETIME' => 'datetime',
@@ -222,6 +229,7 @@ final class XlsFormExporter
                 ['label: el texto de la pregunta.  hint: ayuda opcional.  required: «yes» si es obligatoria.'],
                 ['begin_group / end_group: abren y cierran una sección; el label del begin_group es el título de la sección.'],
                 ['Matriz Likert: un grupo con appearance «table-list» cuyas filas son select_one de la misma lista.'],
+                ['geopoint: appearance «placement-map» muestra el GPS y el mapa; «placement-map map-only», solo el mapa; «gps-only», solo el GPS.'],
                 [''],
                 ['Tipos: text, integer, decimal, select_one, select_multiple, rank, date, time, datetime, geopoint,'],
                 ['image (con appearance «signature» es una firma), audio, video, file, note, range (escala 3 a 10), barcode, calculate.'],

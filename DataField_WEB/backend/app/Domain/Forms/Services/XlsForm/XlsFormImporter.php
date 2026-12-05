@@ -283,6 +283,10 @@ final class XlsFormImporter
                 break;
             case 'GPS':
                 $properties += ['capture_accuracy' => true, 'allow_manual_fallback' => true];
+                $mode = self::locationMode($appearance);
+                if ($mode !== null) {
+                    $properties['location_mode'] = $mode;
+                }
                 break;
             case 'BARCODE':
                 $properties += ['allowed_formats' => 'ALL', 'allow_manual_input' => true];
@@ -829,5 +833,22 @@ final class XlsFormImporter
             'title' => null, 'sections' => [], 'questions' => [], 'errors' => $this->errors,
             'warnings' => [], 'summary' => ['sections' => 0, 'questions' => 0], 'valid' => false,
         ];
+    }
+
+    /**
+     * Cómo se registra la ubicación según el appearance del geopoint. «placement-map» (KoboToolbox)
+     * permite elegir el punto en el mapa; «map-only» y «gps-only» son de este sistema. Sin ninguno,
+     * queda el predeterminado (GPS y mapa).
+     */
+    public static function locationMode(string $appearance): ?string
+    {
+        $tokens = preg_split('/\s+/', Str::lower(trim($appearance))) ?: [];
+
+        return match (true) {
+            in_array('map-only', $tokens, true) => 'map',
+            in_array('gps-only', $tokens, true) => 'gps',
+            in_array('placement-map', $tokens, true), in_array('maps', $tokens, true) => 'both',
+            default => null,
+        };
     }
 }

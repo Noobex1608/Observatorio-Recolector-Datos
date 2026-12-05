@@ -522,6 +522,11 @@ class FormController extends Controller
             'properties.text_format' => 'nullable|in:email,cedula_ec,telefono_ec',
             // Duración máxima de los videos de una pregunta multimedia (segundos).
             'properties.max_video_seconds' => 'nullable|integer|min:5|max:120',
+            // Ubicación: con GPS, eligiendo el punto en el mapa, o con las dos opciones.
+            'properties.location_mode' => 'nullable|in:both,gps,map',
+            // Matriz Likert: columna de texto libre por fila (y su encabezado).
+            'properties.likert_observations' => 'nullable|boolean',
+            'properties.likert_observations_label' => 'nullable|string|max:60',
             'section_name' => 'nullable|string|max:255',
             'parent_question_id' => 'nullable|uuid|exists:form_questions,id',
             'branch_rules.*.option_index' => 'required_with:branch_rules|integer|min:0',
@@ -571,6 +576,11 @@ class FormController extends Controller
             'properties.text_format' => 'nullable|in:email,cedula_ec,telefono_ec',
             // Duración máxima de los videos de una pregunta multimedia (segundos).
             'properties.max_video_seconds' => 'nullable|integer|min:5|max:120',
+            // Ubicación: con GPS, eligiendo el punto en el mapa, o con las dos opciones.
+            'properties.location_mode' => 'nullable|in:both,gps,map',
+            // Matriz Likert: columna de texto libre por fila (y su encabezado).
+            'properties.likert_observations' => 'nullable|boolean',
+            'properties.likert_observations_label' => 'nullable|string|max:60',
             'section_name' => 'sometimes|nullable|string|max:255',
             'parent_question_id' => 'sometimes|nullable|uuid|exists:form_questions,id',
             'branch_rules.*.option_index' => 'required_with:branch_rules|integer|min:0',
@@ -1224,7 +1234,12 @@ class FormController extends Controller
         ]);
         // Aparte a propósito: si una regla de «array» tiene reglas para sus claves hijas, validate() devuelve
         // solo esas claves y descarta el resto de `properties` (cascadas, «Solo si elige», cálculos, formato…).
-        $request->validate(['questions.*.properties.max_video_seconds' => 'nullable|integer|min:5|max:120']);
+        $request->validate([
+            'questions.*.properties.max_video_seconds' => 'nullable|integer|min:5|max:120',
+            'questions.*.properties.location_mode' => 'nullable|in:both,gps,map',
+            'questions.*.properties.likert_observations' => 'nullable|boolean',
+            'questions.*.properties.likert_observations_label' => 'nullable|string|max:60',
+        ]);
         $form = DB::transaction(function () use ($request, $id, $input) {
             $form = Form::whereKey($id)->lockForUpdate()->firstOrFail();
             $this->abortUnlessCanEdit($form, $request->user());

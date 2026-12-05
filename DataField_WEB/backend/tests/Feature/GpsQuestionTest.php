@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domain\Forms\Services\FormResponseValidator;
+use App\Domain\Forms\Services\XlsForm\XlsFormImporter;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\Project;
@@ -41,12 +42,17 @@ class GpsQuestionTest extends TestCase
             'latitude' => -0.9538, 'longitude' => -80.7456, 'accuracy' => 12.5, 'timestamp' => '2026-11-17T15:00:00.000Z',
         ]]);
         $validator->validate($questions, [$question->id => ['lat' => -90, 'lng' => 180]]);
+        // Punto elegido en el mapa: sin precisión, con su origen.
+        $validator->validate($questions, [$question->id => [
+            'latitude' => -0.95, 'longitude' => -80.74, 'accuracy' => null, 'source' => 'map',
+        ]]);
 
         foreach ([
             ['latitude' => 90.1, 'longitude' => 0],
             ['latitude' => 0, 'longitude' => -180.5],
             ['latitude' => 'abc', 'longitude' => 0],
             ['latitude' => 0, 'longitude' => 0, 'accuracy' => -1],
+            ['latitude' => 0, 'longitude' => 0, 'source' => 'satelite'],
             '-0.95, -80.74',
         ] as $invalid) {
             try {
@@ -84,5 +90,33 @@ class GpsQuestionTest extends TestCase
         $this->assertSame('12.3', $record['_Ubicación_altitude']);
         $this->assertSame('8.5', $record['_Ubicación_precision']);
         $this->assertSame('2026-11-17T15:00:00.000Z', $record['_Ubicación_captured_at']);
+        // Respuesta anterior a la opción del mapa: sin origen.
+        $this->assertSame('', $record['_Ubicación_source']);
+    }
+
+    public function test_export_includes_source_of_point_chosen_on_map(): void
+    {
+        $owner = User::factory()->create(['rol' => User::ROLE_PROJECT]);
+        [$form, $question] = $this->gpsForm($owner);
+        FormResponse::create(['form_id' => $form->id, 'user_id' => $owner->id, 'data' => [
+            $question->id => ['latitude' => -0.95, 'longitude' => -80.74, 'accuracy' => null, 'source' => 'map'],
+        ]]);
+        Sanctum::actingAs($owner);
+
+        $csv = $this->get("/api/forms/{$form->id}/export?format=csv")->assertOk()->streamedContent();
+        $rows = array_map('str_getcsv', explode("\n", trim(preg_replace('/^\xEF\xBB\xBF/', '', $csv))));
+        $record = array_combine($rows[0], $rows[1]);
+
+        $this->assertSame('map', $record['_Ubicación_source']);
+        $this->assertSame('', $record['_Ubicación_precision']);
+    }
+
+    public function test_xlsform_appearance_sets_how_the_location_is_recorded(): void
+    {
+        $this->assertSame('both', XlsFormImporter::locationMode('placement-map'));
+        $this->assertSame('both', XlsFormImporter::locationMode('maps'));
+        $this->assertSame('map', XlsFormImporter::locationMode('placement-map map-only'));
+        $this->assertSame('gps', XlsFormImporter::locationMode('GPS-ONLY'));
+        $this->assertNull(XlsFormImporter::locationMode(''));
     }
 }

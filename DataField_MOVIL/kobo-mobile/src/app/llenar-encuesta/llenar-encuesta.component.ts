@@ -24,6 +24,7 @@ import { StoragePersistenceService } from '../services/storage-persistence.servi
 import { allowedOptions, choiceFilterOf, pruneCascadeAnswers, showIfMatches, showIfOf } from '../utils/choice-filter';
 import { hoyLocal } from '../utils/fecha-local';
 import { numerarPreguntas } from '../utils/question-numbers';
+import { cleanLikertNotes, LIKERT_NOTES_KEY } from '../utils/likert-notes';
 
 @Component({
   selector: 'app-llenar-encuesta',
@@ -634,6 +635,16 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
     this.evaluarCalculosBackground();
   }
 
+  /** Texto de la columna de observaciones de una matriz Likert (va aparte de la escala). */
+  notasLikert(qId: string): Record<string, string> | null {
+    return (this.respuestas[LIKERT_NOTES_KEY] as Record<string, Record<string, string>> | undefined)?.[qId] ?? null;
+  }
+
+  onLikertNotesChange(qId: string, notas: Record<string, string>) {
+    const actuales = (this.respuestas[LIKERT_NOTES_KEY] as Record<string, Record<string, string>> | undefined) ?? {};
+    this.respuestas[LIKERT_NOTES_KEY] = { ...actuales, [qId]: notas };
+  }
+
   evaluarCalculosBackground(): void {
     if (!this.formulario) return;
     for (const q of this.formulario.questions) {
@@ -757,6 +768,20 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
     return active;
   }
 
+  /**
+   * Las observaciones solo viajan para matrices con esa columna que tienen respuesta (una pregunta
+   * oculta pierde su respuesta y también su texto); lo vacío no se guarda.
+   */
+  private conNotasLimpias(answers: Record<string, any>): Record<string, any> {
+    const preguntas = (this.formulario?.questions ?? []).filter(q =>
+      q.type === 'LIKERT' && q.properties?.likert_observations === true && answers[q.id] != null);
+    const notas = cleanLikertNotes(answers[LIKERT_NOTES_KEY], preguntas);
+    const resultado = { ...answers };
+    if (notas) resultado[LIKERT_NOTES_KEY] = notas;
+    else delete resultado[LIKERT_NOTES_KEY];
+    return resultado;
+  }
+
   private async guardarConEstado(estado: 'borrador' | 'listo-para-enviar') {
     if (!this.formulario) return;
     this.guardando = true;
@@ -765,10 +790,10 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
       formId: this.formulario.id,
       link_uuid: this.formulario.link_uuid,
       formTitle: this.formulario.title,
-      answers: {
+      answers: this.conNotasLimpias({
         ...this.respuestas,
         ...(this.traza ? { [TRACE_KEY]: this.traza.snapshot(estado === 'listo-para-enviar') } : {}),
-      } as Record<string, any>,
+      }),
       estado,
       createdAt: this.tiempoInicioFormato,
       duration: this.duracionTexto

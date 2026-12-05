@@ -1013,6 +1013,31 @@
                         }
                       }
                     </div>
+
+                    <div class="properties-grid">
+                      <label class="toggle-row">
+                        <input
+                          type="checkbox"
+                          [checked]="question.properties.likert_observations === true"
+                          (change)="vm.updateQuestionProperty(question.tempId, 'likert_observations', $any($event.target).checked)"
+                          [disabled]="vm.isSaving() || !vm.canEditQuestions()"
+                        />
+                        <span>{{ 'forms.builder.likert.observations' | translate }}</span>
+                      </label>
+                      @if (question.properties.likert_observations) {
+                        <label class="field">
+                          <span>{{ 'forms.builder.likert.observationsLabel' | translate }}</span>
+                          <input
+                            type="text"
+                            maxlength="60"
+                            [ngModel]="question.properties.likert_observations_label ?? ''"
+                            (ngModelChange)="vm.updateQuestionProperty(question.tempId, 'likert_observations_label', $event)"
+                            [placeholder]="'forms.builder.likert.observationsDefault' | translate"
+                            [disabled]="vm.isSaving() || !vm.canEditQuestions()"
+                          />
+                        </label>
+                      }
+                    </div>
                   </div>
                 }
 
@@ -1087,16 +1112,32 @@
                     }
 
                     @if (question.type === 'GPS') {
+                      @let locationMode = question.properties.location_mode || 'both';
                       <div class="properties-grid">
-                        <label class="toggle-row">
-                          <input
-                            type="checkbox"
-                            [checked]="question.properties.capture_accuracy"
-                            (change)="vm.updateQuestionProperty(question.tempId, 'capture_accuracy', $any($event.target).checked)"
+                        <label class="field">
+                          <span>{{ 'forms.builder.page.locationMode.label' | translate }}</span>
+                          <select
+                            [ngModel]="locationMode"
+                            (ngModelChange)="vm.updateQuestionProperty(question.tempId, 'location_mode', $event)"
                             [disabled]="vm.isSaving() || !vm.canEditQuestions()"
-                          />
-                          <span>{{ 'forms.builder.page.gpsHighAccuracy' | translate }}</span>
+                          >
+                            <option value="both">{{ 'forms.builder.page.locationMode.both' | translate }}</option>
+                            <option value="gps">{{ 'forms.builder.page.locationMode.gps' | translate }}</option>
+                            <option value="map">{{ 'forms.builder.page.locationMode.map' | translate }}</option>
+                          </select>
                         </label>
+                        @if (locationMode !== 'map') {
+                          <label class="toggle-row">
+                            <input
+                              type="checkbox"
+                              [checked]="question.properties.capture_accuracy"
+                              (change)="vm.updateQuestionProperty(question.tempId, 'capture_accuracy', $any($event.target).checked)"
+                              [disabled]="vm.isSaving() || !vm.canEditQuestions()"
+                            />
+                            <span>{{ 'forms.builder.page.gpsHighAccuracy' | translate }}</span>
+                          </label>
+                        }
+                        @if (locationMode === 'gps') {
                         <label class="toggle-row">
                           <input
                             type="checkbox"
@@ -1106,6 +1147,7 @@
                           />
                           <span>{{ 'forms.builder.page.gpsManual' | translate }}</span>
                         </label>
+                        }
                       </div>
                     }
 
@@ -1439,11 +1481,14 @@
                     <div class="collect-likert-wrap">
                       <div
                         class="collect-likert"
-                        [style.grid-template-columns]="'minmax(150px, 1.25fr) repeat(' + question.likertColumns.length + ', minmax(92px, 1fr))'"
+                        [style.grid-template-columns]="'minmax(150px, 1.25fr) repeat(' + question.likertColumns.length + ', minmax(92px, 1fr))' + (question.properties.likert_observations ? ' minmax(160px, 1.5fr)' : '')"
                       >
                         <span></span>
                         @for (column of question.likertColumns; track $index) {
                           <strong>{{ column || ('forms.builder.emptyOption' | translate) }}</strong>
+                        }
+                        @if (question.properties.likert_observations) {
+                          <strong>{{ question.properties.likert_observations_label || ('forms.builder.likert.observationsDefault' | translate) }}</strong>
                         }
                         @for (row of question.likertRows; track $index; let rowIndex = $index) {
                           <span class="collect-likert-row">{{ row || ('forms.builder.likert.emptyRow' | translate) }}</span>
@@ -1451,6 +1496,9 @@
                             <label class="collect-likert-cell">
                               <input type="radio" [name]="'preview-' + question.tempId + '-' + rowIndex" [attr.aria-label]="(row || 'Fila ' + (rowIndex + 1)) + ': ' + column" />
                             </label>
+                          }
+                          @if (question.properties.likert_observations) {
+                            <input type="text" class="collect-likert-note" [attr.aria-label]="(row || 'Fila ' + (rowIndex + 1)) + ': ' + (question.properties.likert_observations_label || ('forms.builder.likert.observationsDefault' | translate))" />
                           }
                         }
                       </div>
