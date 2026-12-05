@@ -1324,6 +1324,15 @@ textarea {
   }
 }
 
+.collect-likert > .collect-likert-note {
+  margin: 0.35rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
 .collect-preview-footer {
   flex: 0 0 auto;
   display: flex;

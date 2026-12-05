@@ -12,6 +12,7 @@ import { QuestionGpsComponent } from './questions/question-gps/question-gps.comp
 import { LocationService } from './services/location.service';
 import { MediaStorageService } from './services/media-storage.service';
 import { trimTrailingSlashes } from './utils/url';
+import { QuestionLikertComponent } from './questions/question-likert/question-likert.component';
 
 describe('trimTrailingSlashes', () => {
   it('quita solo las barras finales', () => {
@@ -155,5 +156,82 @@ describe('Preguntas de fecha y GPS', () => {
     gps.manualLng.set(-80.72);
     gps.saveManualLocation();
     expect(gps.errorMessage()).toBe('Por favor, ingrese coordenadas de latitud y longitud válidas.');
+  });
+
+  function gpsQuestion(properties: Record<string, unknown>) {
+    TestBed.overrideComponent(QuestionGpsComponent, { set: { template: '', imports: [] } });
+    TestBed.configureTestingModule({ providers: [{ provide: LocationService, useValue: { permissionStatus: () => 'granted' } }] });
+    const fixture = TestBed.createComponent(QuestionGpsComponent);
+    fixture.componentRef.setInput('question', { id: 'g', type: 'GPS', label: 'Ubicación', order: 0, properties });
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('sin la opción muestra GPS y mapa; «solo mapa» y «solo GPS» muestran una sola forma', () => {
+    const both = gpsQuestion({}).componentInstance;
+    expect([both.allowsGps(), both.allowsMap()]).toEqual([true, true]);
+    TestBed.resetTestingModule();
+    const map = gpsQuestion({ location_mode: 'map' }).componentInstance;
+    expect([map.allowsGps(), map.allowsMap()]).toEqual([false, true]);
+    TestBed.resetTestingModule();
+    const gpsOnly = gpsQuestion({ location_mode: 'gps' }).componentInstance;
+    expect([gpsOnly.allowsGps(), gpsOnly.allowsMap()]).toEqual([true, false]);
+  });
+
+  it('el punto elegido en el mapa se guarda sin precisión, con su origen y la revisión de la zona', () => {
+    const fixture = gpsQuestion({ target_lat: -0.95, target_lng: -80.72, radius_meters: 500, zone_name: 'Centro' });
+    const gps = fixture.componentInstance;
+    const emitted: unknown[] = [];
+    gps.valueChange.subscribe(value => emitted.push(value));
+    expect(gps.mapReference()).toEqual({ latitude: -0.95, longitude: -80.72 });
+
+    gps.openMap();
+    expect(gps.status()).toBe('map');
+    gps.pickOnMap({ latitude: -0.951, longitude: -80.721 });
+
+    expect(gps.status()).toBe('success');
+    expect(gps.isPlacedPoint()).toBe(true);
+    expect(gps.accuracyLevel()).toBe('unknown');
+    expect(emitted[0]).toMatchObject({ latitude: -0.951, longitude: -80.721, accuracy: null, source: 'map', is_within_zone: true });
+
+    gps.openMap();
+    gps.closeMap();
+    expect(gps.status()).toBe('success');
+  });
+});
+
+describe('Matriz Likert con columna de observaciones', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  function matriz(properties: Record<string, unknown>) {
+    TestBed.overrideComponent(QuestionLikertComponent, { set: { template: '', imports: [] } });
+    const fixture = TestBed.createComponent(QuestionLikertComponent);
+    fixture.componentRef.setInput('question', {
+      id: 'm', type: 'LIKERT', label: 'Matriz', order: 0,
+      likert_rows: ['Pertinencia', 'Rigor'], likert_columns: ['1', '2', '3'], properties,
+    });
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('sin la opción no muestra la columna; con ella usa el encabezado elegido', () => {
+    expect(matriz({}).componentInstance.hasNotes()).toBe(false);
+    TestBed.resetTestingModule();
+    const conNotas = matriz({ likert_observations: true, likert_observations_label: 'Comentarios' }).componentInstance;
+    expect(conNotas.hasNotes()).toBe(true);
+    expect(conNotas.notesLabel()).toBe('Comentarios');
+  });
+
+  it('emite el texto por fila sin perder lo escrito en las demás', () => {
+    const fixture = matriz({ likert_observations: true });
+    fixture.componentRef.setInput('notes', { Pertinencia: 'Falta tesis' });
+    const emitted: unknown[] = [];
+    fixture.componentInstance.notesChange.subscribe(value => emitted.push(value));
+
+    fixture.componentInstance.setNote('Rigor', 'Mejorar series');
+
+    expect(fixture.componentInstance.notesLabel()).toBe('Observaciones');
+    expect(fixture.componentInstance.noteFor('Pertinencia')).toBe('Falta tesis');
+    expect(emitted[0]).toEqual({ Pertinencia: 'Falta tesis', Rigor: 'Mejorar series' });
   });
 });

@@ -403,6 +403,7 @@ class FormInstrumentExcelTest extends TestCase
             ['RATING', ['max_rating' => 7]], ['SIGNATURE', []], ['MULTIMEDIA', ['allowed_media' => 'video']],
             ['MULTIMEDIA', ['allowed_media' => 'both']], ['NOTE', ['help_text' => 'Ayuda']], ['GPS', []],
             ['DATE', []], ['TIME', []], ['DATETIME', []], ['BARCODE', []], ['TEXT', ['text_format' => 'email']],
+            ['GPS', ['location_mode' => 'map']], ['GPS', ['location_mode' => 'gps']],
         ];
         foreach ($types as $i => [$type, $properties]) {
             $form->questions()->create(['type' => $type, 'label' => "P{$i}", 'order' => $i, 'required' => true, 'properties' => $properties]);
@@ -418,6 +419,11 @@ class FormInstrumentExcelTest extends TestCase
             $this->assertSame(array_column($types, 0), array_column($preview['questions'], 'type'), $format);
             $this->assertSame('email', $preview['questions'][10]['properties']['text_format']);
             $this->assertSame(7, $preview['questions'][0]['properties']['max_rating']);
+            if ($format !== '') {
+                // Cómo se registra la ubicación viaja en el appearance del geopoint.
+                $this->assertSame(['both', 'map', 'gps'], array_map(
+                    fn ($i) => $preview['questions'][$i]['properties']['location_mode'], [5, 11, 12]));
+            }
         }
     }
 

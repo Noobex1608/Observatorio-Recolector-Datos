@@ -297,3 +297,35 @@
   opacity: 0.6;
   pointer-events: none;
 }
+
+/* Columna de observaciones: texto libre por fila. */
+.note-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary, #4e6277);
+}
+
+.note-field textarea,
+.note-cell textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border, #d5e1ec);
+  border-radius: 10px;
+  background: var(--bg-input, #ffffff);
+  color: var(--text, #1a1f26);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.col-notes {
+  min-width: 180px;
+}

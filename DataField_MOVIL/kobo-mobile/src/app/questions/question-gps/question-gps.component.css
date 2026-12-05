@@ -330,6 +330,13 @@
 }
 
 .accuracy-low,
+/* Punto elegido en el mapa o escrito: válido, sin precisión que medir. */
+.accuracy-placed {
+  background-color: rgba(0, 89, 168, 0.1);
+  color: var(--primary-text, #0059a8);
+  border: 1px solid rgba(0, 89, 168, 0.25);
+}
+
 .accuracy-unknown {
   background-color: rgba(220, 38, 38, 0.12);
   color: #dc2626;

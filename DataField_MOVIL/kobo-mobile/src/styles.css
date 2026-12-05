@@ -1,3 +1,6 @@
+/* Mapa para elegir la ubicación (pregunta GPS). */
+@import 'leaflet/dist/leaflet.css';
+
 :root,
 [data-theme="light"] {
   --bg: #f1f6fb;

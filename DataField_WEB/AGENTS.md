@@ -200,6 +200,14 @@ El registro publico esta deshabilitado. Los usuarios se crean desde el panel adm
 - Modo de prueba: `GET /api/forms/{id}/test` y `POST /api/forms/{id}/test-submit` (quien puede ver el formulario). Valida con las mismas reglas que un envio real y no guarda nada. El editor abre `/prueba/:formId` en la misma pestaña (la sesion sin «Recordarme» vive en `sessionStorage`).
 - Enlace de prueba compartido: el boton de copiar pide `GET /api/forms/{id}/test-link` (quien puede ver el formulario) y copia `/prueba/:formId?token=...`. El token esta firmado con `APP_KEY` y caduca a los 7 dias; quien lo abre no necesita sesion (`GET /api/forms/public-test/{id}?token=` y `POST /api/forms/public-test/{id}/submit?token=`, no guardan nada). Al terminar la prueba se borra su avance de la pestaña y `/prueba` nunca se recuerda como pagina de retorno del login, para que al entrar despues al sistema no se vuelva a la prueba.
 
+### Pregunta de ubicacion (GPS y mapa)
+
+- `properties.location_mode` de la pregunta `GPS`: `both` (predeterminado, tambien para preguntas anteriores sin la propiedad), `gps` o `map`. Se elige en el editor («Como se registra la ubicacion»); el backend valida los tres valores.
+- Al responder (`/collect`, `/prueba` y la PWA) se ofrece «Capturar ubicacion» (GPS del dispositivo) y/o «Elegir en el mapa» (Leaflet + OpenStreetMap: tocar, arrastrar el marcador o escribir las coordenadas). El mapa abre en el punto ya elegido, si no en la ubicacion GPS o el centro de la zona asignada, si no en Ecuador.
+- La respuesta guarda `latitude`/`longitude` como siempre mas `source`: `gps`, `map` o `manual` (sin `source` en respuestas antiguas). Un punto de `map` o `manual` no tiene precision (`accuracy: null`). El exporte agrega la columna `_{pregunta}_source`.
+- Sin conexion las calles del mapa no cargan (los tiles no se guardan): se avisa y quedan el GPS y las coordenadas escritas.
+- XLSForm: `geopoint` con appearance `placement-map` = GPS y mapa; `placement-map map-only` = solo mapa; `gps-only` = solo GPS.
+
 ### Fotos de perfil
 
 - Al subirlas (`POST /api/profile/avatar`, hasta 8 MB) se guardan optimizadas: recorte cuadrado al centro, 256x256, WebP calidad 80 y sin metadatos EXIF (`AvatarStorage`, requiere GD con WebP; los Dockerfile ya lo instalan). Se sirven en `/api/avatars/{archivo}`.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Responses\Services;
 
+use App\Domain\Forms\Services\FormResponseValidator;
 use App\Models\Form;
 use Generator;
 
@@ -12,7 +13,7 @@ class ResponseExportMatrixBuilder
     /** Partes de una respuesta GPS que se exportan en columnas propias. */
     private const GPS_PARTS = [
         'latitude' => 'latitude', 'longitude' => 'longitude', 'altitude' => 'altitude',
-        'accuracy' => 'precision', 'captured_at' => 'captured_at',
+        'accuracy' => 'precision', 'captured_at' => 'captured_at', 'source' => 'source',
     ];
 
     /** @return array{headers: array, rows: Generator} */
@@ -40,9 +41,18 @@ class ResponseExportMatrixBuilder
                     $columns[] = ['type' => 'gps', 'id' => $question->id, 'part' => $part];
                 }
             } elseif (is_array($likertRows) && $likertRows !== []) {
+                $properties = is_array($question->properties) ? $question->properties : [];
+                $observations = ($properties['likert_observations'] ?? false) === true;
+                $observationsLabel = trim((string) ($properties['likert_observations_label'] ?? '')) ?: 'Observaciones';
                 foreach ($likertRows as $rowLabel) {
-                    $headers[] = count($likertRows) > 1 ? "{$question->label}/{$rowLabel}" : $question->label;
+                    $header = count($likertRows) > 1 ? "{$question->label}/{$rowLabel}" : $question->label;
+                    $headers[] = $header;
                     $columns[] = ['type' => 'likert_row', 'id' => $question->id, 'row' => $rowLabel];
+                    if ($observations) {
+                        // Columna de texto de la fila, junto a su valor de la escala.
+                        $headers[] = "{$header}/{$observationsLabel}";
+                        $columns[] = ['type' => 'likert_observation', 'id' => $question->id, 'row' => $rowLabel];
+                    }
                 }
             } else {
                 $headers[] = $question->label;
@@ -72,6 +82,7 @@ class ResponseExportMatrixBuilder
                             ? (is_array($answer) ? $answer : ($answer ? [$answer] : []))
                             : (is_scalar($answer) && $answer !== '' ? [(string) $answer] : []), true) ? '1' : '0',
                     'likert_row' => is_array($answer) ? ($answer[$column['row']] ?? '') : '',
+                    'likert_observation' => $this->observation($data, $column['id'], $column['row']),
                     'gps' => $this->gpsCell($answer, $column['part']),
                     default => is_array($answer)
                         ? implode(' ', array_map(fn ($value) => is_scalar($value) ? (string) $value : json_encode($value), $answer))
@@ -87,9 +98,16 @@ class ResponseExportMatrixBuilder
         }
     }
 
+    private function observation(array $data, string $questionId, string $row): string
+    {
+        $text = $data[FormResponseValidator::OBSERVATIONS_KEY][$questionId][$row] ?? '';
+
+        return is_string($text) ? $text : '';
+    }
+
     /**
      * Valor de una celda GPS. La app guarda latitude/longitude (o lat/lng en datos antiguos),
-     * accuracy, altitude y timestamp (momento de la captura).
+     * accuracy, altitude, timestamp (momento de la captura) y source (gps, map o manual).
      */
     private function gpsCell(mixed $answer, ?string $part): float|string
     {
@@ -108,6 +126,8 @@ class ResponseExportMatrixBuilder
             'accuracy' => is_numeric($answer['accuracy'] ?? null) ? (float) $answer['accuracy'] : '',
             'captured_at' => is_string($answer['timestamp'] ?? null) ? $answer['timestamp']
                 : (is_string($answer['captured_at'] ?? null) ? $answer['captured_at'] : ''),
+            // gps, map (elegido en el mapa) o manual; vacío en respuestas anteriores a esa opción.
+            'source' => is_string($answer['source'] ?? null) ? $answer['source'] : '',
         ];
         if ($part !== null) {
             return $values[$part];

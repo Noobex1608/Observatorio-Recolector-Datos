@@ -54,18 +54,31 @@
             <line x1="18" y1="12" x2="22" y2="12"/>
           </svg>
         </div>
-        <p class="idle-text">Sin coordenadas GPS capturadas</p>
+        <p class="idle-text">{{ allowsGps() ? 'Sin coordenadas GPS capturadas' : 'Sin ubicación elegida' }}</p>
         <div class="action-buttons">
-          <button type="button" class="btn-action btn-primary" (click)="captureLocation()">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-              <circle cx="12" cy="10" r="3"/>
-            </svg>
-            Capturar ubicación
-          </button>
-          <button type="button" class="btn-action btn-secondary" (click)="enableManualEntry()">
-            Ingreso manual
-          </button>
+          @if (allowsGps()) {
+            <button type="button" class="btn-action btn-primary" (click)="captureLocation()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              Capturar ubicación
+            </button>
+          }
+          @if (allowsMap()) {
+            <button type="button" class="btn-action" [class.btn-primary]="!allowsGps()" [class.btn-secondary]="allowsGps()" (click)="openMap()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                <line x1="8" y1="2" x2="8" y2="18"/>
+                <line x1="16" y1="6" x2="16" y2="22"/>
+              </svg>
+              Elegir en el mapa
+            </button>
+          } @else {
+            <button type="button" class="btn-action btn-secondary" (click)="enableManualEntry()">
+              Ingreso manual
+            </button>
+          }
         </div>
       </div>
     }
@@ -98,9 +111,15 @@
           <!-- Fila Inferior: Precisión + Timestamp + Advertencia Inline -->
           <div class="meta-row">
             <div class="meta-left">
-              <span class="accuracy-badge" [ngClass]="accuracyClass()">
-                ±{{ currentLocation()?.accuracy }} m
-              </span>
+              @if (isPlacedPoint()) {
+                <span class="accuracy-badge accuracy-placed">
+                  {{ currentLocation()?.source === 'map' ? 'Elegido en el mapa' : 'Escrito a mano' }}
+                </span>
+              } @else {
+                <span class="accuracy-badge" [ngClass]="accuracyClass()">
+                  ±{{ currentLocation()?.accuracy }} m
+                </span>
+              }
 
               @if (formattedTime()) {
                 <span class="timestamp-text">
@@ -113,7 +132,7 @@
               }
             </div>
 
-            @if (accuracyLevel() !== 'high') {
+            @if (!isPlacedPoint() && accuracyLevel() !== 'high') {
               <div class="inline-accuracy-warning">
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/>
@@ -128,13 +147,25 @@
 
         <!-- Botones de Acción Semánticos -->
         <div class="gps-success-actions">
-          <button type="button" class="btn-action btn-primary flex-1" (click)="captureLocation()">
-            <svg class="reload-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-              <path d="M21 3v5h-5"/>
-            </svg>
-            Recapturar GPS
-          </button>
+          @if (allowsGps()) {
+            <button type="button" class="btn-action btn-primary flex-1" (click)="captureLocation()">
+              <svg class="reload-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                <path d="M21 3v5h-5"/>
+              </svg>
+              {{ isPlacedPoint() ? 'Usar GPS' : 'Recapturar GPS' }}
+            </button>
+          }
+          @if (allowsMap()) {
+            <button type="button" class="btn-action flex-1" [class.btn-primary]="!allowsGps()" [class.btn-secondary]="allowsGps()" (click)="openMap()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                <line x1="8" y1="2" x2="8" y2="18"/>
+                <line x1="16" y1="6" x2="16" y2="22"/>
+              </svg>
+              Cambiar en el mapa
+            </button>
+          }
 
           @if (googleMapsUrl()) {
             <a [href]="googleMapsUrl()" target="_blank" rel="noopener" class="btn-action btn-secondary">
@@ -197,6 +228,16 @@
       </div>
     }
 
+    <!-- Estado MAPA (pantalla completa) -->
+    @if (status() === 'map') {
+      <app-map-picker
+        [value]="isPlacedPoint() ? currentLocation() : null"
+        [reference]="mapReference()"
+        (picked)="pickOnMap($event)"
+        (cancelled)="closeMap()"
+      ></app-map-picker>
+    }
+
     <!-- Estado ERROR -->
     @if (status() === 'error' || errorMessage()) {
       <div class="gps-state-error">
@@ -219,9 +260,20 @@
             </svg>
             Reintentar Captura
           </button>
-          <button type="button" class="btn-action btn-secondary" (click)="enableManualEntry()">
-            Ingreso Manual
-          </button>
+          @if (allowsMap()) {
+            <button type="button" class="btn-action btn-secondary" (click)="openMap()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                <line x1="8" y1="2" x2="8" y2="18"/>
+                <line x1="16" y1="6" x2="16" y2="22"/>
+              </svg>
+              Elegir en el mapa
+            </button>
+          } @else {
+            <button type="button" class="btn-action btn-secondary" (click)="enableManualEntry()">
+              Ingreso Manual
+            </button>
+          }
         </div>
       </div>
     }

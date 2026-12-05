@@ -15,8 +15,17 @@ class FormResponseValidator
 {
     private const METADATA_KEYS = [
         '_consentimiento_aceptado', '_consentimiento_fecha', '_project_geofence', '_location_trace',
-        '_version', '__version__',
+        '_version', '__version__', self::OBSERVATIONS_KEY,
     ];
+
+    /**
+     * Texto libre por fila de una matriz Likert con «columna de observaciones»:
+     * `{ pregunta_id: { fila: texto } }`. Va aparte de la respuesta para no mezclarse con la escala
+     * (estadísticas y gráficos cuentan solo los valores de la escala).
+     */
+    public const OBSERVATIONS_KEY = '_observaciones';
+
+    private const OBSERVATION_MAX_LENGTH = 2000;
 
     /**
      * @param  Collection<int, FormQuestion>|Form  $target  Active questions, or a full form.
@@ -97,6 +106,13 @@ class FormResponseValidator
             }
         }
 
+        if (array_key_exists(self::OBSERVATIONS_KEY, $data)) {
+            $observationError = $this->observationsError($data[self::OBSERVATIONS_KEY], $allQuestions);
+            if ($observationError !== null) {
+                $errors[self::OBSERVATIONS_KEY][] = $observationError;
+            }
+        }
+
         if ($errors === []) {
             return;
         }
@@ -163,6 +179,37 @@ class FormResponseValidator
         return count(array_diff(array_keys($value), $rows)) === 0;
     }
 
+    /** @param  Collection<int, FormQuestion>  $questions */
+    private function observationsError(mixed $value, Collection $questions): ?string
+    {
+        if ($value === null || $value === []) {
+            return null;
+        }
+        if (! is_array($value) || array_is_list($value)) {
+            return __('Las observaciones no tienen un formato válido.');
+        }
+        $byId = $questions->keyBy('id');
+        foreach ($value as $questionId => $rows) {
+            $question = $byId->get($questionId);
+            $properties = is_array($question?->properties) ? $question->properties : [];
+            if ($question === null || $question->type !== 'LIKERT' || ($properties['likert_observations'] ?? false) !== true) {
+                return __('Hay observaciones para una pregunta que no tiene columna de observaciones.');
+            }
+            $validRows = is_array($question->options) ? ($question->options['rows'] ?? []) : [];
+            if (! is_array($rows) || ($rows !== [] && array_is_list($rows))) {
+                return __('Las observaciones de «:label» no tienen un formato válido.', ['label' => $question->label]);
+            }
+            foreach ($rows as $row => $text) {
+                if (! in_array($row, $validRows, true) || ! is_string($text) || mb_strlen($text) > self::OBSERVATION_MAX_LENGTH) {
+                    return __('Las observaciones de «:label» no son válidas (máximo :max caracteres por fila).',
+                        ['label' => $question->label, 'max' => self::OBSERVATION_MAX_LENGTH]);
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function validDate(mixed $value, array $properties): bool
     {
         if (! is_string($value)) {
@@ -214,11 +261,14 @@ class FormResponseValidator
         $latitude = $value['latitude'] ?? $value['lat'] ?? null;
         $longitude = $value['longitude'] ?? $value['lng'] ?? null;
         $accuracy = $value['accuracy'] ?? null;
+        // Origen del punto: medido por el GPS, elegido en el mapa o escrito a mano. Las respuestas antiguas no lo traen.
+        $source = $value['source'] ?? null;
 
         return is_numeric($latitude) && is_numeric($longitude)
             && (float) $latitude >= -90 && (float) $latitude <= 90
             && (float) $longitude >= -180 && (float) $longitude <= 180
-            && ($accuracy === null || (is_numeric($accuracy) && (float) $accuracy >= 0));
+            && ($accuracy === null || (is_numeric($accuracy) && (float) $accuracy >= 0))
+            && ($source === null || in_array($source, ['gps', 'map', 'manual'], true));
     }
 
     private function validMedia(mixed $value, array $properties, string $type): bool

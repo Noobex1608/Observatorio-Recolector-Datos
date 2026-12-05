@@ -1119,6 +1119,7 @@ export class FormBuilderViewModel {
         return { min_date: '', max_date: '', default_now: false };
       case 'GPS':
         return {
+          location_mode: 'both',
           capture_accuracy: true,
           allow_manual_fallback: true,
           target_lat: null,

@@ -211,6 +211,27 @@ class RedPrioritySecurityTest extends TestCase
             ->assertJsonPath('current_revision', 1);
     }
 
+    public function test_complete_draft_accepts_question_text_longer_than_255_characters(): void
+    {
+        [$form, $owner, , , $q] = $this->campaign();
+        $form->update(['state' => 'DRAFT', 'instrument_locked' => false, 'link_uuid' => null]);
+        $form->project->technicalSheet()->create(['status' => 'VALIDATED', 'created_by' => $owner->id, 'validated_by' => $owner->id]);
+        Sanctum::actingAs($owner);
+        // Nota de presentación larga, como en un instrumento de juicio de expertos (antes daba 500).
+        $intro = trim(str_repeat('Evaluación de pertinencia, viabilidad e impacto de las iniciativas académicas. ', 6));
+        $this->assertGreaterThan(255, mb_strlen($intro));
+
+        $this->putJson('/api/forms/'.$form->id.'/draft', [
+            'title' => 'Juicio de expertos', 'step_by_step' => true, 'consent_text' => $form->consent_text,
+            'expected_revision' => 0, 'questions' => [
+                ['id' => (string) Str::uuid(), 'type' => 'NOTE', 'label' => $intro, 'required' => false, 'order' => 1],
+                ['id' => $q->id, 'type' => 'TEXT', 'label' => 'Respuesta', 'required' => true, 'order' => 2],
+            ],
+        ])->assertOk();
+
+        $this->assertSame($intro, $form->questions()->where('type', 'NOTE')->value('label'));
+    }
+
     public function test_complete_draft_keeps_every_question_property(): void
     {
         [$form, $owner] = $this->campaign();

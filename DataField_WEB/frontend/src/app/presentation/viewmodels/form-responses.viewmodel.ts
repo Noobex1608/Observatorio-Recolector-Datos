@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { GpsResultPoint, GpsResultZone } from '../../features/forms/responses/gps-results-map.component';
+import { LIKERT_NOTES_KEY } from '@core/utils/likert-notes';
 
 export interface FormResponseRow {
   id: string;
@@ -300,6 +301,7 @@ export class FormResponsesViewModel {
     questions: FormQuestion[],
   ): Record<string, string> {
     const result: Record<string, string> = {};
+    const notes = (data[LIKERT_NOTES_KEY] ?? {}) as Record<string, Record<string, unknown> | undefined>;
 
     for (const q of questions) {
       const value = data[q.id];
@@ -308,8 +310,13 @@ export class FormResponsesViewModel {
       } else if (Array.isArray(value)) {
         result[q.id] = value.join(', ');
       } else if (typeof value === 'object') {
+        const rowNotes = notes[q.id] ?? {};
+        // Matriz Likert: «fila: valor», más el texto de la columna de observaciones si se escribió.
         result[q.id] = Object.entries(value as Record<string, unknown>)
-          .map(([row, answer]) => `${row}: ${String(answer ?? '')}`)
+          .map(([row, answer]) => {
+            const note = rowNotes[row];
+            return `${row}: ${String(answer ?? '')}${typeof note === 'string' && note ? ` (${note})` : ''}`;
+          })
           .join(' | ');
       } else {
         result[q.id] = String(value);

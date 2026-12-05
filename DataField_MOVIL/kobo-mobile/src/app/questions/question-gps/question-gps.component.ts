@@ -11,14 +11,15 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FormQuestion } from '../../db.service';
-import { LocationService, GpsLocationPayload } from '../../services/location.service';
+import { LocationService, GpsAnswerPayload } from '../../services/location.service';
+import { LatLngPoint, MapPickerComponent, toLatLng } from './map-picker/map-picker.component';
 
-export type GpsStatus = 'idle' | 'locating' | 'success' | 'error' | 'manual';
+export type GpsStatus = 'idle' | 'locating' | 'success' | 'error' | 'manual' | 'map';
 
 @Component({
   selector: 'app-question-gps',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MapPickerComponent],
   templateUrl: './question-gps.component.html',
   styleUrls: ['./question-gps.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -28,21 +29,40 @@ export class QuestionGpsComponent {
 
   // Signal Inputs
   question = input.required<FormQuestion>();
-  value = input<GpsLocationPayload | null>(null);
+  value = input<GpsAnswerPayload | null>(null);
   disabled = input<boolean>(false);
 
   // Signal Output
-  valueChange = output<GpsLocationPayload | null>();
+  valueChange = output<GpsAnswerPayload | null>();
 
   // Reactive State Signals
   readonly status = signal<GpsStatus>('idle');
   readonly errorMessage = signal<string | null>(null);
-  readonly currentLocation = signal<GpsLocationPayload | null>(null);
+  readonly currentLocation = signal<GpsAnswerPayload | null>(null);
   readonly observationNotes = signal<string>('');
 
   // Manual input fields
   manualLat = signal<number | null>(null);
   manualLng = signal<number | null>(null);
+
+  /** Cómo se registra la ubicación; las preguntas anteriores a esta opción muestran GPS y mapa. */
+  readonly locationMode = computed<'both' | 'gps' | 'map'>(() => {
+    const mode = this.question().properties?.location_mode;
+    return mode === 'gps' || mode === 'map' ? mode : 'both';
+  });
+  readonly allowsGps = computed(() => this.locationMode() !== 'map');
+  readonly allowsMap = computed(() => this.locationMode() !== 'gps');
+
+  /** El punto no lo midió el GPS (elegido en el mapa o escrito): no se muestra precisión. */
+  readonly isPlacedPoint = computed(() => {
+    const source = this.currentLocation()?.source;
+    return source === 'map' || source === 'manual';
+  });
+
+  /** Dónde abre el mapa si no hay punto: la ubicación GPS ya tomada o el centro de la zona asignada. */
+  readonly mapReference = computed<LatLngPoint | null>(() =>
+    toLatLng(this.currentLocation()?.latitude, this.currentLocation()?.longitude)
+      ?? toLatLng(this.targetLat(), this.targetLng()));
 
   // Designated Zone / Geofencing Computed Signals
   readonly geofenceConfig = computed(() => {
@@ -117,7 +137,7 @@ export class QuestionGpsComponent {
   // Accuracy computed signals
   readonly accuracyClass = computed(() => {
     const loc = this.currentLocation();
-    if (!loc) return 'accuracy-unknown';
+    if (!loc || loc.accuracy === null) return 'accuracy-unknown';
     if (loc.accuracy <= 10) return 'accuracy-high';
     if (loc.accuracy <= 30) return 'accuracy-medium';
     return 'accuracy-low';
@@ -125,7 +145,7 @@ export class QuestionGpsComponent {
 
   readonly accuracyLevel = computed<'high' | 'medium' | 'low' | 'unknown'>(() => {
     const loc = this.currentLocation();
-    if (!loc) return 'unknown';
+    if (!loc || loc.accuracy === null) return 'unknown';
     if (loc.accuracy <= 10) return 'high';
     if (loc.accuracy <= 30) return 'medium';
     return 'low';
@@ -205,7 +225,7 @@ export class QuestionGpsComponent {
         timeout: 15000
       });
 
-      const payload = this.enrichPayload(location);
+      const payload = this.enrichPayload({ ...location, source: 'gps' });
       this.currentLocation.set(payload);
       this.status.set('success');
       this.valueChange.emit(payload);
@@ -238,13 +258,14 @@ export class QuestionGpsComponent {
       return;
     }
 
-    const basePayload: GpsLocationPayload = {
+    const basePayload: GpsAnswerPayload = {
       latitude: Number(lat.toFixed(6)),
       longitude: Number(lng.toFixed(6)),
       altitude: null,
-      accuracy: 0,
+      accuracy: null,
       timestamp: new Date().toISOString(),
-      formatted: `${lat.toFixed(6)}, ${lng.toFixed(6)} (Ingreso Manual)`
+      formatted: `${lat.toFixed(6)}, ${lng.toFixed(6)} (Ingreso Manual)`,
+      source: 'manual',
     };
 
     const manualPayload = this.enrichPayload(basePayload);
@@ -252,6 +273,32 @@ export class QuestionGpsComponent {
     this.status.set('success');
     this.errorMessage.set(null);
     this.valueChange.emit(manualPayload);
+  }
+
+  openMap(): void {
+    if (this.disabled()) return;
+    this.errorMessage.set(null);
+    this.status.set('map');
+  }
+
+  closeMap(): void {
+    this.status.set(this.currentLocation() ? 'success' : 'idle');
+  }
+
+  pickOnMap(point: LatLngPoint): void {
+    const payload = this.enrichPayload({
+      latitude: point.latitude,
+      longitude: point.longitude,
+      altitude: null,
+      accuracy: null,
+      timestamp: new Date().toISOString(),
+      formatted: `${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)} (Elegido en el mapa)`,
+      source: 'map',
+    });
+    this.currentLocation.set(payload);
+    this.status.set('success');
+    this.errorMessage.set(null);
+    this.valueChange.emit(payload);
   }
 
   onNotesChange(notesText: string): void {
@@ -264,9 +311,9 @@ export class QuestionGpsComponent {
     }
   }
 
-  private enrichPayload(base: GpsLocationPayload): GpsLocationPayload {
+  private enrichPayload(base: GpsAnswerPayload): GpsAnswerPayload {
     const config = this.geofenceConfig();
-    let geofenceData: GpsLocationPayload['geofence'] = null;
+    let geofenceData: GpsAnswerPayload['geofence'] = null;
     let dist: number | undefined = undefined;
     let isWithin: boolean | undefined = undefined;
 
