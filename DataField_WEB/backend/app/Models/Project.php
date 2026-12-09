@@ -17,6 +17,13 @@ class Project extends Model
         'created_by',
     ];
 
+    protected $casts = [
+        'response_notifications' => 'array',
+    ];
+
+    /** Correo de aviso que fija el líder: no sale en el JSON del proyecto (lo ven encuestadores). */
+    protected $hidden = ['response_notifications'];
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

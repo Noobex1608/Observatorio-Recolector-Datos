@@ -5,6 +5,7 @@ use App\Presentation\Http\Controllers\Api\ProjectController;
 use App\Presentation\Http\Controllers\Api\ProjectSupervisionController;
 use App\Presentation\Http\Controllers\Api\ProjectTechnicalSheetController;
 use App\Presentation\Http\Controllers\Api\ProjectZoneController;
+use App\Presentation\Http\Controllers\Api\ResponseNotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -26,6 +27,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/{id}', [ProjectController::class, 'destroy']);
     Route::get('/{projectId}/supervision/collectors', [ProjectSupervisionController::class, 'collectors']);
     Route::get('/{projectId}/supervision/collectors/{userId}', [ProjectSupervisionController::class, 'route'])->whereNumber('userId');
+
+    // Avisos por correo de las respuestas de todos los formularios del proyecto (líder)
+    Route::get('/{projectId}/response-notifications', [ResponseNotificationController::class, 'showProject']);
+    Route::put('/{projectId}/response-notifications', [ResponseNotificationController::class, 'updateProject']);
 
     // Ficha Técnica General
     Route::prefix('/{projectId}/technical-sheet')->group(function () {

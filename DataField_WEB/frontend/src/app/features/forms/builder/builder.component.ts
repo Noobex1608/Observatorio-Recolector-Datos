@@ -8,6 +8,7 @@ import { FormQuestion, FormShare, FormService, ShareCredential, XlsFormImportPre
 import { ShareBulkImportComponent, ShareBulkResult } from '../share/share-bulk-import.component';
 import { downloadShareCredentials } from '../share/share-credentials';
 import { FormTechnicalSheetComponent } from '../technical-sheet/form-technical-sheet.component';
+import { ResponseNotificationsComponent } from '@shared/components/response-notifications/response-notifications.component';
 import { AuthService } from '@core/services/auth.service';
 import { NotificationService } from '@core/services/notification.service';
 import { UserService } from '@core/services/user.service';
@@ -26,7 +27,7 @@ type PreviewQuestion = FormQuestionDraft & { displayLabel: string; displayNumber
 @Component({
   selector: 'app-builder',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, RouterLink, TranslateModule, ShareBulkImportComponent, FormTechnicalSheetComponent],
+  imports: [A11yModule, CommonModule, FormsModule, RouterLink, TranslateModule, ShareBulkImportComponent, FormTechnicalSheetComponent, ResponseNotificationsComponent],
   templateUrl: './builder.component.html',
   styleUrls: ['./builder.component.scss', './builder-tools.component.scss', '../share/share-modal.scss'],
   providers: [FormBuilderViewModel],

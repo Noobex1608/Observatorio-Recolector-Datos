@@ -1365,7 +1365,8 @@
         "sheet": "Methodology sheet",
         "forms": "Forms and members",
         "zones": "Zones",
-        "supervision": "Supervision"
+        "supervision": "Supervision",
+        "notifications": "Email alerts"
       },
       "sheetIntro": "One methodology sheet for the whole project (not for a single survey). Validating it enables questions, zones and publishing for all its forms; each form sets its dates within the project period.",
       "adminFallback": "Administrator",
@@ -1965,5 +1966,73 @@
     "page": "Page {{page}} of {{total}}",
     "filePrefix": "results_summary",
     "noAnswersRow": "No answers ({{count}})"
+  },
+  "responseNotifications": {
+    "title": "Response email alerts",
+    "subtitle": {
+      "form": "Super administrator only. Sends this form's responses to the emails you enter.",
+      "project": "One person receives the responses of every form in the project by email."
+    },
+    "on": "On",
+    "off": "Off",
+    "loading": "Loading alerts…",
+    "loadFailed": "Could not load the email alerts.",
+    "private": "People who answer the survey never see these emails.",
+    "enable": "Send responses by email",
+    "emails": "Emails that receive the responses",
+    "emailsPlaceholder": "person@uleam.edu.ec, another@mail.com",
+    "emailsHint": "Separate emails with commas or line breaks (up to {{max}}).",
+    "invalidEmails": "Check these emails: {{emails}}",
+    "tooManyEmails": "Up to {{max}} emails are allowed.",
+    "needEmail": "Enter at least one email to turn alerts on.",
+    "mode": "When they are sent",
+    "modes": {
+      "instant": {
+        "label": "Instantly",
+        "hint": "One email per response, up to 100 a day per form; the rest of the day arrives in the next morning's summary."
+      },
+      "daily": {
+        "label": "Daily summary",
+        "hint": "A single email at 07:00 with the responses received the day before."
+      }
+    },
+    "includeAnswers": "Include the answers in the email",
+    "includeAnswersHint": "Unchecked, the email only has the alert and the link to DataField, which asks you to sign in. Photos, audio, video and signatures are never sent.",
+    "save": "Save alerts",
+    "savedOn": "Email alerts saved.",
+    "savedOff": "Email alerts turned off.",
+    "saveFailed": "Could not save the email alerts."
+  },
+  "responseRecord": {
+    "button": "PDF for signature",
+    "generating": "Generating PDF…",
+    "buttonHint": "Download this response as a PDF so the respondent can sign it by hand or electronically.",
+    "failed": "Could not generate the record PDF.",
+    "title": "Response record",
+    "defaultForm": "Form",
+    "meta": {
+      "project": "Project",
+      "record": "Record no.",
+      "submitted": "Submitted",
+      "collector": "Recorded by",
+      "zone": "Zone"
+    },
+    "publicSurvey": "Public survey (not signed in)",
+    "question": "Question",
+    "answer": "Answer",
+    "noAnswer": "No answer",
+    "file": "Attached file (view it in DataField)",
+    "declaration": "I declare that the information recorded in this document corresponds to the answers I provided and is true. I sign in agreement and responsibility.",
+    "signature": "Respondent signature",
+    "signatureHint": "Handwritten or electronic signature",
+    "signatureCaptured": "Signature captured in the survey",
+    "signatureUnavailable": "The survey signature could not be included; sign here or view it in DataField",
+    "fields": {
+      "name": "Name:",
+      "id": "ID no.:",
+      "date": "Date:"
+    },
+    "footer": "ULEAM DataField · Record {{id}}",
+    "page": "Page {{page}} of {{pages}}"
   }
 }

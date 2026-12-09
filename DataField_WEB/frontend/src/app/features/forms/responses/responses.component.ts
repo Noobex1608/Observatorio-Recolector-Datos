@@ -12,7 +12,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormQuestion } from '@core/services/form.service';
+import { FormQuestion, FormService } from '@core/services/form.service';
+import { answeredSignature, ResponseRecordPdfService } from '@core/services/response-record-pdf.service';
+import { firstValueFrom } from 'rxjs';
 import { ChoiceChartComponent } from '@presentation/components/charts/choice-chart.component';
 import { GpsResultsMapComponent } from './gps-results-map.component';
 import { FormResponseRow, FormResponsesViewModel } from '@presentation/viewmodels/form-responses.viewmodel';
@@ -51,6 +53,9 @@ export class ResponsesComponent implements OnInit, OnDestroy {
   private readonly dataCenter = inject(DataCenterService);
   private readonly notify = inject(NotificationService);
   private readonly i18n = inject(TranslateService);
+  private readonly formService = inject(FormService);
+  private readonly recordPdf = inject(ResponseRecordPdfService);
+  readonly generatingRecord = signal(false);
 
   displayedColumns: string[] = [];
   selectedResponse: FormResponseRow | null = null;
@@ -377,7 +382,78 @@ export class ResponsesComponent implements OnInit, OnDestroy {
       }));
   }
 
+  /**
+   * Registro de la respuesta en PDF para que el encuestado lo firme a mano o con firma electrónica.
+   * Si la encuesta tiene una firma dibujada, se descarga su imagen y se pone en el bloque de firma.
+   */
+  async downloadRecordPdf(): Promise<void> {
+    const response = this.selectedResponse;
+    if (!response || this.generatingRecord()) return;
+    this.generatingRecord.set(true);
+    try {
+      const questions = this.vm.questions();
+      const signatureQuestion = answeredSignature(questions, response);
+      const signatureImage = signatureQuestion ? await this.signatureImage(response, signatureQuestion) : null;
+      const zoneId = (response.rawAnswers?.['_project_geofence'] as { zone_id?: string } | undefined)?.zone_id;
+      const zone = zoneId ? (this.vm.gpsZones().find((item) => String(item.id) === String(zoneId))?.name ?? null) : null;
+      this.recordPdf.download({
+        form: this.vm.form(),
+        questions,
+        response,
+        collector: this.vm.collectorLabel(response.user_id),
+        zone,
+        signatureImage,
+        signatureUnavailable: !!signatureQuestion && !signatureImage,
+      });
+    } catch {
+      this.notify.error(this.i18n.instant('responseRecord.failed'));
+    } finally {
+      this.generatingRecord.set(false);
+    }
+  }
+
+  /** Imagen de la firma como PNG (data URL), venga en la respuesta o guardada aparte (SharePoint/Supabase). */
+  private async signatureImage(response: FormResponseRow, question: FormQuestion): Promise<string | null> {
+    const raw = response.rawAnswers?.[question.id] as unknown;
+    try {
+      let source = typeof raw === 'string' ? raw
+        : raw && typeof raw === 'object' ? String((raw as Record<string, unknown>)['dataUrl'] ?? (raw as Record<string, unknown>)['url'] ?? '') : '';
+      const formId = this.vm.formId();
+      if (!source && formId && raw && typeof raw === 'object' && (raw as Record<string, unknown>)['path']) {
+        source = (await firstValueFrom(this.formService.getResponseMediaUrl(formId, response.id, question.id))).url;
+      }
+      if (!source) return null;
+      if (!source.startsWith('data:')) {
+        // Se descarga como archivo: la imagen queda en el mismo origen y el lienzo puede convertirla.
+        const blob = await fetch(source).then((result) => (result.ok ? result.blob() : Promise.reject()));
+        source = URL.createObjectURL(blob);
+      }
+      return await toPng(source);
+    } catch {
+      return null;
+    }
+  }
+
   private setImmersiveModal(isOpen: boolean): void {
     this.document.body.classList.toggle('immersive-modal-open', isOpen);
   }
+}
+
+/** Convierte una imagen (data URL o URL local) a PNG; jsPDF no admite todos los formatos (p. ej. WebP o SVG). */
+function toPng(source: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth || 600;
+      canvas.height = image.naturalHeight || 200;
+      const context = canvas.getContext('2d');
+      if (!context) return reject(new Error('canvas'));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      if (source.startsWith('blob:')) URL.revokeObjectURL(source);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    image.onerror = () => reject(new Error('image'));
+    image.src = source;
+  });
 }

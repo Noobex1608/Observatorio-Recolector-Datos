@@ -7,7 +7,7 @@ on:
     branches: [ main, master, Desarrollo ]
 
 env:
-  # Avisos high de tar <8 (publicados el 2026-12-03; GHSA-9239-v992-p74f el 2026-12-05). Solo lo usan herramientas de desarrollo:
+  # Avisos high de tar <8 (publicados el 2026-12-03; GHSA-9239-v992-p74f el 2026-12-05; GHSA-343g-5v7x-x325 y GHSA-5qxq-cgm8-6j7r el 2026-12-07). Solo lo usan herramientas de desarrollo:
   # @angular/cli (pacote, para ng add/update) y node-gyp. Ambos exigen tar 7 y tar 8 cambió su API
   # (tar.c ya no devuelve un stream), así que forzarlo rompe esas herramientas. tar queda fijo en
   # ~7.5.24 con overrides. Quitar esta lista cuando @angular/cli y node-gyp acepten tar 8.
@@ -16,7 +16,8 @@ env:
     GHSA-72fp-85cc-g945 GHSA-7c32-79xj-j3jp GHSA-98v3-7xjr-fg83 GHSA-9hmx-4f52-v64x
     GHSA-ffhw-4r4q-5cwv GHSA-gvrf-jx37-rjv5 GHSA-hqgx-p3r3-2cfg GHSA-jmj2-9c5q-vw73
     GHSA-mhqm-9wj8-w7r4 GHSA-mpg7-vg3p-wc3m GHSA-qv2w-fc3h-pm27 GHSA-rgjp-p5j7-w36x
-    GHSA-wpwg-r92p-fjjh GHSA-xm6h-2993-3ch9 GHSA-9239-v992-p74f
+    GHSA-wpwg-r92p-fjjh GHSA-xm6h-2993-3ch9 GHSA-9239-v992-p74f GHSA-343g-5v7x-x325
+    GHSA-5qxq-cgm8-6j7r
 
 jobs:
   backend-test:

@@ -16,6 +16,7 @@ class StoreFormResponse
         private readonly ProcessResponseMedia $media,
         private readonly EnqueueResponseSync $sync,
         private readonly LocationTraceSanitizer $traces,
+        private readonly NotifyResponseRecipients $notify,
     ) {}
 
     public function submit(Form $form, ?User $user, array $data, string $submissionId): FormResponse
@@ -72,6 +73,7 @@ class StoreFormResponse
                 ]);
                 $responseId = $response->id;
                 $this->sync->enqueue($response);
+                $this->notify->afterCommit($response);
 
                 return $response;
             });

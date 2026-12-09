@@ -4,6 +4,7 @@ use App\Presentation\Http\Controllers\Api\FormController;
 use App\Presentation\Http\Controllers\Api\FormInstrumentExcelController;
 use App\Presentation\Http\Controllers\Api\FormShareImportController;
 use App\Presentation\Http\Controllers\Api\FormTechnicalSheetController;
+use App\Presentation\Http\Controllers\Api\ResponseNotificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,6 +29,9 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\SerializeFormMutation::c
     // La ficha técnica es una por proyecto; desde el formulario solo se consulta la de su proyecto.
     Route::get('/{id}/technical-sheet', [FormTechnicalSheetController::class, 'show']);
     // Ficha técnica metodológica propia de cada formulario; la valida el líder o el delegado del proyecto.
+    // Avisos por correo de las respuestas (solo superadministrador)
+    Route::get('/{id}/response-notifications', [ResponseNotificationController::class, 'showForm']);
+    Route::put('/{id}/response-notifications', [ResponseNotificationController::class, 'updateForm']);
     Route::get('/{id}/form-sheet', [FormTechnicalSheetController::class, 'showFormSheet']);
     Route::put('/{id}/form-sheet', [FormTechnicalSheetController::class, 'saveFormSheet']);
     Route::post('/{id}/form-sheet/validate', [FormTechnicalSheetController::class, 'validateFormSheet']);

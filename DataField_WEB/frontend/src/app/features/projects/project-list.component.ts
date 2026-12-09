@@ -17,6 +17,7 @@ import { AuthService } from '@core/services/auth.service';
 import { Form, FormService } from '@core/services/form.service';
 import { CollectorCandidate, CollectorImportRow, METHODOLOGY_FIELDS, Project, RandomAssignment, ProjectCollector, ProjectMember, ProjectService, ProjectTechnicalSheet, ProjectZone, ProjectZonePayload } from '@core/services/project.service';
 import { SupervisionCollectorsComponent } from './supervision/supervision-collectors.component';
+import { ResponseNotificationsComponent } from '@shared/components/response-notifications/response-notifications.component';
 import { MapGeofenceSelectorComponent, GeofenceSelectionEvent } from '@shared/components/map-geofence-selector/map-geofence-selector.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@core/services/language.service';
@@ -65,6 +66,7 @@ interface MemberSlot {
     MatChipsModule,
     MapGeofenceSelectorComponent,
     SupervisionCollectorsComponent,
+    ResponseNotificationsComponent,
     TranslateModule,
   ],
   template: `
@@ -914,6 +916,18 @@ interface MemberSlot {
                       <div class="tab-body">
                         <app-supervision-collectors [projectId]="project.id" [forms]="project.forms ?? []" [initialFormId]="selectedFormId()" />
                       </div>
+                    </mat-tab>
+                  }
+                  <!-- Al final: las demás pestañas se abren por posición (zonas 2, supervisión 3). -->
+                  @if (canLeadSelectedProject() || authService.isSuperAdmin()) {
+                    <mat-tab>
+                      <ng-template mat-tab-label><mat-icon class="tab-icon">forward_to_inbox</mat-icon> {{ 'projects.page.tabs.notifications' | translate }}</ng-template>
+                      <!-- matTabContent: se carga al abrir la pestaña, no con cada proyecto. -->
+                      <ng-template matTabContent>
+                        <div class="tab-body">
+                          <app-response-notifications target="project" [targetId]="project.id" [startExpanded]="true" />
+                        </div>
+                      </ng-template>
                     </mat-tab>
                   }
                 </mat-tab-group>
