@@ -606,6 +606,12 @@
       </div>
 
       <footer class="response-preview-footer">
+        <!-- Registro en PDF para que el encuestado lo firme a mano o con firma electrónica. -->
+        <button class="btn-record-pdf" type="button" (click)="downloadRecordPdf()" [disabled]="generatingRecord()"
+          [title]="'responseRecord.buttonHint' | translate">
+          <mat-icon aria-hidden="true">draw</mat-icon>
+          <span>{{ (generatingRecord() ? 'responseRecord.generating' : 'responseRecord.button') | translate }}</span>
+        </button>
         <button class="btn-preview-close" type="button" (click)="closeResponsePreview()">
           {{ 'common.buttons.close' | translate }}
         </button>

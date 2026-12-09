@@ -166,6 +166,10 @@
 
         @if (vm.formId(); as formId) {
           <app-form-technical-sheet [formId]="formId" />
+          @if (authService.isSuperAdmin()) {
+            <!-- Alerta a correos concretos: solo el superadministrador; el encuestado no los ve. -->
+            <app-response-notifications target="form" [targetId]="formId" />
+          }
         }
 
         <section class="question-palette" aria-labelledby="palette-title">

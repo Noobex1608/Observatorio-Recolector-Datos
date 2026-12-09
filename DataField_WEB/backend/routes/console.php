@@ -21,6 +21,12 @@ Artisan::command('forms:update-lifecycle', function () {
 
 \Illuminate\Support\Facades\Schedule::command('forms:update-lifecycle')->everyMinute();
 
+// Resumen diario de respuestas para los correos de aviso (ver ResponseNotificationSettings).
+\Illuminate\Support\Facades\Schedule::command('responses:notify-daily')
+    ->dailyAt('07:00')
+    ->timezone(\App\Domain\Notifications\ResponseNotificationSettings::TIMEZONE)
+    ->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

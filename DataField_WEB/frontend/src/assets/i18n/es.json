@@ -1365,7 +1365,8 @@
         "sheet": "Ficha metodológica",
         "forms": "Formularios y Miembros",
         "zones": "Delimitación Multizona",
-        "supervision": "Supervisión"
+        "supervision": "Supervisión",
+        "notifications": "Avisos por correo"
       },
       "sheetIntro": "Una sola ficha metodológica para todo el proyecto (no para un levantamiento en particular). Al validarla se habilitan las preguntas, las zonas y la publicación de todos sus formularios; cada formulario define sus fechas dentro del periodo del proyecto.",
       "adminFallback": "Administrador",
@@ -1965,5 +1966,73 @@
     "page": "Página {{page}} de {{total}}",
     "filePrefix": "resumen_resultados",
     "noAnswersRow": "Sin respuestas ({{count}})"
+  },
+  "responseNotifications": {
+    "title": "Avisos de respuestas por correo",
+    "subtitle": {
+      "form": "Solo el superadministrador. Envía las respuestas de este formulario a los correos que indique.",
+      "project": "Una persona recibe por correo las respuestas de todos los formularios del proyecto."
+    },
+    "on": "Activo",
+    "off": "Inactivo",
+    "loading": "Cargando los avisos…",
+    "loadFailed": "No se pudieron cargar los avisos por correo.",
+    "private": "Quien responde la encuesta nunca ve estos correos.",
+    "enable": "Enviar las respuestas por correo",
+    "emails": "Correos que reciben las respuestas",
+    "emailsPlaceholder": "persona@uleam.edu.ec, otra@correo.com",
+    "emailsHint": "Separe los correos con comas o saltos de línea (hasta {{max}}).",
+    "invalidEmails": "Revise estos correos: {{emails}}",
+    "tooManyEmails": "Se admiten hasta {{max}} correos.",
+    "needEmail": "Escriba al menos un correo para activar los avisos.",
+    "mode": "Cuándo se envían",
+    "modes": {
+      "instant": {
+        "label": "Al instante",
+        "hint": "Un correo por cada respuesta, hasta 100 al día por formulario; el resto del día llega en el resumen de la mañana siguiente."
+      },
+      "daily": {
+        "label": "Resumen diario",
+        "hint": "Un solo correo a las 07:00 con las respuestas recibidas el día anterior."
+      }
+    },
+    "includeAnswers": "Incluir las respuestas en el correo",
+    "includeAnswersHint": "Sin marcar, el correo trae solo el aviso y el enlace a DataField, que pide iniciar sesión. Las fotos, audios, videos y firmas nunca se envían.",
+    "save": "Guardar avisos",
+    "savedOn": "Avisos por correo guardados.",
+    "savedOff": "Avisos por correo desactivados.",
+    "saveFailed": "No se pudieron guardar los avisos por correo."
+  },
+  "responseRecord": {
+    "button": "PDF para firma",
+    "generating": "Generando PDF…",
+    "buttonHint": "Descarga el registro de esta respuesta en PDF para que el encuestado lo firme a mano o con firma electrónica.",
+    "failed": "No se pudo generar el PDF del registro.",
+    "title": "Registro de respuestas",
+    "defaultForm": "Formulario",
+    "meta": {
+      "project": "Proyecto",
+      "record": "N.º de registro",
+      "submitted": "Fecha de envío",
+      "collector": "Registrado por",
+      "zone": "Zona"
+    },
+    "publicSurvey": "Encuesta pública (sin sesión)",
+    "question": "Pregunta",
+    "answer": "Respuesta",
+    "noAnswer": "Sin respuesta",
+    "file": "Archivo adjunto (véalo en DataField)",
+    "declaration": "Declaro que la información registrada en este documento corresponde a las respuestas que proporcioné y que es verdadera. Firmo en señal de conformidad y responsabilidad.",
+    "signature": "Firma del encuestado",
+    "signatureHint": "Firma manuscrita o electrónica",
+    "signatureCaptured": "Firma registrada en la encuesta",
+    "signatureUnavailable": "La firma de la encuesta no se pudo incluir; firme aquí o véala en DataField",
+    "fields": {
+      "name": "Nombre:",
+      "id": "C.I.:",
+      "date": "Fecha:"
+    },
+    "footer": "ULEAM DataField · Registro {{id}}",
+    "page": "Página {{page}} de {{pages}}"
   }
 }

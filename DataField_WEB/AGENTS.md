@@ -208,6 +208,24 @@ El registro publico esta deshabilitado. Los usuarios se crean desde el panel adm
 - Sin conexion las calles del mapa no cargan (los tiles no se guardan): se avisa y quedan el GPS y las coordenadas escritas.
 - XLSForm: `geopoint` con appearance `placement-map` = GPS y mapa; `placement-map map-only` = solo mapa; `gps-only` = solo GPS.
 
+### Avisos de respuestas por correo
+
+- Dos lugares que se suman (`App\Domain\Notifications\ResponseNotificationSettings`, columnas JSON `forms.response_notifications` y `projects.response_notifications`):
+  - Formulario: solo el `SUPER_ADMIN` (panel «Avisos de respuestas por correo» en el editor; `GET/PUT /api/forms/{id}/response-notifications`). Para alertas a correos concretos, incluso externos.
+  - Proyecto: el lider del proyecto o el `SUPER_ADMIN` (pestaña «Avisos por correo» en `/admin/proyectos`, la ultima para no mover los indices de zonas y supervision; `GET/PUT /api/projects/{id}/response-notifications`). Vale para todos los formularios del proyecto.
+- Forma: `{ enabled, emails (hasta 10), mode: instant|daily, include_answers }`. Si un correo esta en los dos, gana la configuracion del formulario. Cada cambio queda en Auditoria (`FORM_RESPONSE_NOTIFICATIONS`, `PROJECT_RESPONSE_NOTIFICATIONS`).
+- El encuestado nunca ve estos correos: los modelos los ocultan (`$hidden`) y solo salen por esos endpoints.
+- `instant`: `NotifyResponseRecipients` corre despues de confirmar el envio (`StoreFormResponse`, `DB::afterCommit`) y cada correo va por la cola (`ResponseReceivedNotification`, `ShouldQueue`; si la respuesta se anula antes, se descarta). Tope de 100 correos por formulario y dia (hora de Ecuador, contador en cache); pasado el tope, el resto del dia va en el resumen de la mañana siguiente.
+- `daily`: `responses:notify-daily` a las 07:00 `America/Guayaquil` (programado en `routes/console.php`; en produccion lo corre `schedule:work` de supervisord). Un solo correo por destinatario con el conteo del dia anterior de cada formulario; sin respuestas no hay correo. `--date=AAAA-MM-DD` para repetir un dia.
+- Contenido: por defecto, solo el aviso (formulario, proyecto, encuestador, fecha, zona) y el enlace a `/admin/forms/{id}/responses`, que pide iniciar sesion. Con `include_answers` (solo `instant`) agrega el texto de cada respuesta, recortado a 500 caracteres y con el Markdown escapado (el encuestado no puede crear enlaces en el correo). Fotos, audio, video y firmas nunca van en el correo.
+- Sale por el correo de la app (`MAIL_MAILER=microsoft-graph`, `MICROSOFT_MAIL_SENDER`); el buzon tiene limite diario de envio en Microsoft 365, por eso el tope y el resumen.
+
+### Registro de respuesta en PDF para firma
+
+- Botón «PDF para firma» en el detalle de cada respuesta (`/admin/forms/{id}/responses`). Lo arma el navegador con jsPDF (`ResponseRecordPdfService`); no hay endpoint nuevo.
+- PDF de texto (no captura de pantalla): encabezado ULEAM, datos del registro (proyecto, N.º de registro, fecha, encuestador, zona), tabla pregunta/respuesta (sin notas; los archivos multimedia solo se mencionan), declaración de conformidad y bloque de firma con nombre, C.I. y fecha. La declaración y la firma van siempre juntas en la misma página, y el N.º de registro sale en el pie de cada hoja.
+- Si la encuesta tiene una pregunta de firma respondida, su imagen se descarga (URL firmada si está en SharePoint/Supabase) y se pone sobre la línea de firma; si falla, el PDF sale igual con una nota. Sin firma capturada, el espacio queda libre para firmar a mano o estampar la firma electrónica (FirmaEC u otro firmador).
+
 ### Fotos de perfil
 
 - Al subirlas (`POST /api/profile/avatar`, hasta 8 MB) se guardan optimizadas: recorte cuadrado al centro, 256x256, WebP calidad 80 y sin metadatos EXIF (`AvatarStorage`, requiere GD con WebP; los Dockerfile ya lo instalan). Se sirven en `/api/avatars/{archivo}`.

@@ -33,7 +33,11 @@ class Form extends Model
         'require_consent' => 'boolean',
         'start_date' => 'date:Y-m-d',
         'end_date' => 'date:Y-m-d',
+        'response_notifications' => 'array',
     ];
+
+    /** Correos de aviso: solo los ve y cambia el superadministrador; nunca llegan al encuestado. */
+    protected $hidden = ['response_notifications'];
 
     public function owner()
     {

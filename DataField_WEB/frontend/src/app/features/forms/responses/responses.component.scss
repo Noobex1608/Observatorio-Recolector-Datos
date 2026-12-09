@@ -1160,8 +1160,40 @@
   flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   padding: 1rem 1.4rem;
   border-top: 1px solid var(--card-border);
+}
+
+.btn-record-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--primary-600);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+
+  mat-icon {
+    font-size: 1.15rem;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--primary-700);
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
 }
 
 .btn-preview-close {
