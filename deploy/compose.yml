@@ -100,6 +100,9 @@ services:
     environment: *api-entorno
     volumes:
       - storage:/var/www/html/storage/app/public
+      # Caché (CACHE_STORE=file) compartida con worker y scheduler: topes diarios de correos, aviso de
+      # desborde que lee el resumen de las 07:00 y bloqueos de withoutOverlapping. Sobrevive a cada despliegue.
+      - cache:/var/www/html/storage/framework/cache
     networks: [interna, proxy]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
@@ -127,6 +130,8 @@ services:
     depends_on:
       migraciones: { condition: service_completed_successfully }
     environment: *api-entorno
+    volumes:
+      - cache:/var/www/html/storage/framework/cache
     networks: [interna]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
@@ -142,6 +147,8 @@ services:
     depends_on:
       migraciones: { condition: service_completed_successfully }
     environment: *api-entorno
+    volumes:
+      - cache:/var/www/html/storage/framework/cache
     networks: [interna]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
@@ -204,3 +211,4 @@ networks:
 volumes:
   datos: {}
   storage: {}
+  cache: {}
