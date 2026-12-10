@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
  * Correos que reciben las respuestas (ver ResponseNotificationSettings).
  * - Formulario: solo el superadministrador.
  * - Proyecto: el líder del proyecto o el superadministrador.
+ * - Copia al encuestado (por proyecto): el líder o el superadministrador la activan o desactivan.
  * Cada cambio queda en Auditoría, porque decide adónde salen los datos.
  */
 class ResponseNotificationController extends Controller
@@ -63,6 +64,33 @@ class ResponseNotificationController extends Controller
             ['project_id' => $project->id], $project->name, $settings);
 
         return response()->json($settings);
+    }
+
+    /** Si el encuestado puede pedir, al terminar, una copia de sus respuestas por correo. */
+    public function showRespondentCopy(Request $request, string $projectId): JsonResponse
+    {
+        $project = Project::findOrFail($projectId);
+        $this->abortUnlessCanManageProject($request->user(), $project);
+
+        return response()->json(['enabled' => $project->respondent_copy === true]);
+    }
+
+    public function updateRespondentCopy(Request $request, string $projectId): JsonResponse
+    {
+        $project = Project::findOrFail($projectId);
+        $this->abortUnlessCanManageProject($request->user(), $project);
+        $enabled = (bool) $request->validate(['enabled' => 'required|boolean'])['enabled'];
+
+        $project->forceFill(['respondent_copy' => $enabled])->save();
+        $actor = $request->user();
+        AuditLogService::log($actor, 'PROJECT_RESPONDENT_COPY', 'proyectos',
+            $enabled
+                ? "El usuario :name (:actor_role) activó la copia de respuestas al encuestado en el proyecto ':target'."
+                : "El usuario :name (:actor_role) desactivó la copia de respuestas al encuestado en el proyecto ':target'.",
+            ['project_id' => $project->id, 'respondent_copy' => $enabled],
+            ['name' => $actor->name, 'actor_role' => $actor->rol, 'target' => $project->name]);
+
+        return response()->json(['enabled' => $enabled]);
     }
 
     private function abortUnlessSuperAdmin(User $user): void

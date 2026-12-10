@@ -952,3 +952,69 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+/* Copia de sus respuestas al encuestado */
+.copia-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: 360px;
+  margin: 1rem auto 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--border-light, #f1f5f9);
+  text-align: left;
+}
+
+.copia-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.copia-check input {
+  margin-top: 0.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--primary, #1565c0);
+  flex-shrink: 0;
+}
+
+.copia-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.copia-campo input {
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--bg-input, #fff);
+  color: var(--text, inherit);
+  font: inherit;
+  font-weight: 400;
+}
+
+.copia-campo input[aria-invalid='true'] {
+  border-color: var(--danger, #c62828);
+}
+
+.copia-campo small {
+  color: var(--text-secondary, #64748b);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.copia-campo small.copia-error {
+  color: var(--danger, #c62828);
+  font-weight: 600;
+}

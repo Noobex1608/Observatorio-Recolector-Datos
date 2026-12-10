@@ -17,9 +17,13 @@ class StoreFormResponse
         private readonly EnqueueResponseSync $sync,
         private readonly LocationTraceSanitizer $traces,
         private readonly NotifyResponseRecipients $notify,
+        private readonly SendRespondentCopy $copy,
     ) {}
 
-    public function submit(Form $form, ?User $user, array $data, string $submissionId): FormResponse
+    /**
+     * @param  ?string  $copyEmail  correo del encuestado que pidió una copia (no se guarda; ver SendRespondentCopy)
+     */
+    public function submit(Form $form, ?User $user, array $data, string $submissionId, ?string $copyEmail = null): FormResponse
     {
         $this->media->resetProcessed();
         $hash = hash('sha256', json_encode($this->canonical($data), JSON_THROW_ON_ERROR));
@@ -46,7 +50,7 @@ class StoreFormResponse
         $responseId = null;
         $duplicate = false;
         try {
-            $response = DB::transaction(function () use ($form, $user, $data, $submissionId, $hash, $processed, $trace, &$responseId, &$duplicate) {
+            $response = DB::transaction(function () use ($form, $user, $data, $submissionId, $hash, $processed, $trace, $copyEmail, &$responseId, &$duplicate) {
                 $form = Form::whereKey($form->id)->lockForUpdate()->firstOrFail();
                 if ($existing = $this->existing($form, $user, $submissionId, $hash)) {
                     $duplicate = true;
@@ -74,6 +78,7 @@ class StoreFormResponse
                 $responseId = $response->id;
                 $this->sync->enqueue($response);
                 $this->notify->afterCommit($response);
+                $this->copy->afterCommit($response, $copyEmail);
 
                 return $response;
             });

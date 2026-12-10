@@ -52,6 +52,8 @@ class SubmitMobileResponseRequest extends FormRequest
             'link_uuid' => 'sometimes|nullable|string|exists:forms,link_uuid',
             'data' => 'required|array',
             'client_submission_id' => 'required|uuid',
+            // Copia de sus respuestas al encuestado (solo si el proyecto la tiene activa; no se guarda).
+            'respondent_copy_email' => 'sometimes|nullable|string|email:rfc|max:254',
         ];
     }
 

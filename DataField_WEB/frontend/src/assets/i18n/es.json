@@ -1155,6 +1155,15 @@
           "tooLong": "El video dura {{duration}} s; el máximo para esta pregunta es {{limit}} s.",
           "readFailed": "No se pudo leer el archivo."
         }
+      },
+      "copy": {
+        "request": "Quiero recibir una copia de mis respuestas por correo",
+        "email": "Correo electrónico",
+        "placeholder": "nombre@correo.com",
+        "hint": "Solo se usa para enviarle la copia; no se guarda con sus respuestas. No incluye archivos, firmas ni ubicaciones.",
+        "required": "Escriba el correo al que enviaremos la copia.",
+        "invalid": "Revise el correo: no parece válido.",
+        "sent": "Enviaremos una copia de sus respuestas a {{email}}."
       }
     },
     "textFormats": {
@@ -2034,5 +2043,16 @@
     },
     "footer": "ULEAM DataField · Registro {{id}}",
     "page": "Página {{page}} de {{pages}}"
+  },
+  "respondentCopy": {
+    "title": "Copia de respuestas al encuestado",
+    "subtitle": "Al terminar, el encuestado puede pedir que le llegue una copia de sus respuestas a su correo.",
+    "enable": "Ofrecer la copia al final de las encuestas de este proyecto",
+    "hint": "Aparece una casilla opcional en la encuesta web y en la app. El correo del encuestado no se guarda y la copia no incluye archivos, firmas ni ubicaciones.",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudo cargar esta opción.",
+    "savedOn": "Los encuestados ya pueden pedir una copia de sus respuestas.",
+    "savedOff": "Se dejó de ofrecer la copia de respuestas.",
+    "saveFailed": "No se pudo guardar el cambio."
   }
 }

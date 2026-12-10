@@ -125,6 +125,7 @@ export class SyncService {
           project_name: detalle.project_name || form.project_name,
           project_zones: detalle.project_zones || form.project_zones || [],
           uses_zones: detalle.uses_zones ?? form.uses_zones,
+          respondent_copy: detalle.respondent_copy ?? form.respondent_copy ?? false,
         });
         descargados++;
       } catch {
@@ -200,8 +201,9 @@ export class SyncService {
         }
 
         assertAccount();
-        await this.api.submitResponse(servidor, resp.link_uuid, payloadAnswers, submissionId);
-        await this.db.responses.update(resp.id!, { estado: 'enviado', errorEnvio: undefined });
+        await this.api.submitResponse(servidor, resp.link_uuid, payloadAnswers, submissionId, resp.copiaCorreo);
+        // El correo del encuestado ya no hace falta en el teléfono.
+        await this.db.responses.update(resp.id!, { estado: 'enviado', errorEnvio: undefined, copiaCorreo: undefined });
 
         const form = await this.db.forms.get(resp.formId);
         if (form) {
@@ -286,6 +288,7 @@ export class SyncService {
         target_responses: meta.target_responses ?? undefined,
         responses_count: meta.responses_count ?? undefined,
         uses_zones: meta.uses_zones ?? form.uses_zones,
+        respondent_copy: meta.respondent_copy ?? form.respondent_copy,
         project_zones: (form.project_zones ?? []).map(zone => {
           const remote = progress.get(zone.id);
           return remote ? { ...zone, target_responses: remote.target_responses, responses_count: remote.responses_count } : zone;

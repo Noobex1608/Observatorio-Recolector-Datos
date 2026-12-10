@@ -53,6 +53,8 @@ export interface BackendForm {
   project_zones?: BackendProjectZone[];
   /** El formulario tiene zonas delimitadas (son opcionales). */
   uses_zones?: boolean;
+  /** El encuestado puede pedir una copia de sus respuestas por correo. */
+  respondent_copy?: boolean;
 }
 
 export interface BackendFormMetadata {
@@ -61,6 +63,7 @@ export interface BackendFormMetadata {
   target_responses?: number | null;
   responses_count?: number | null;
   uses_zones?: boolean;
+  respondent_copy?: boolean;
   zones_progress?: Array<{ id: string; target_responses: number | null; responses_count: number }>;
 }
 
@@ -172,10 +175,12 @@ export class ApiService {
     );
   }
 
-  submitResponse(servidor: string, linkUuid: string, data: Record<string, any>, clientSubmissionId: string): Promise<SubmitResponse> {
+  /** copiaCorreo: el encuestado pidió una copia de sus respuestas (el servidor no lo guarda). */
+  submitResponse(servidor: string, linkUuid: string, data: Record<string, any>, clientSubmissionId: string, copiaCorreo?: string): Promise<SubmitResponse> {
     const url = this.buildUrl(servidor, 'mobile/submit');
+    const body = { link_uuid: linkUuid, data, client_submission_id: clientSubmissionId, ...(copiaCorreo ? { respondent_copy_email: copiaCorreo } : {}) };
     return lastValueFrom(
-      this.http.post<SubmitResponse>(url, { link_uuid: linkUuid, data, client_submission_id: clientSubmissionId }, {
+      this.http.post<SubmitResponse>(url, body, {
         headers: this.getAuthHeaders(servidor)
       })
     );

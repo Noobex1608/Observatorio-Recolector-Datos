@@ -54,4 +54,13 @@ export class ResponseNotificationService {
   save(target: ResponseNotificationTarget, id: string, settings: ResponseNotificationSettings): Observable<ResponseNotificationSettings> {
     return this.http.put<ResponseNotificationSettings>(this.url(target, id), settings);
   }
+
+  /** Si el encuestado puede pedir al terminar una copia de sus respuestas (lo decide el líder del proyecto). */
+  getRespondentCopy(projectId: string): Observable<{ enabled: boolean }> {
+    return this.http.get<{ enabled: boolean }>(`${environment.apiUrl}/projects/${projectId}/respondent-copy`);
+  }
+
+  saveRespondentCopy(projectId: string, enabled: boolean): Observable<{ enabled: boolean }> {
+    return this.http.put<{ enabled: boolean }>(`${environment.apiUrl}/projects/${projectId}/respondent-copy`, { enabled });
+  }
 }

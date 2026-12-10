@@ -16,6 +16,8 @@ export interface Form {
   link_uuid?: string;
   availability?: 'SCHEDULED';
   step_by_step?: boolean;
+  /** El encuestado puede pedir al terminar una copia de sus respuestas por correo (lo activa el líder). */
+  respondent_copy?: boolean;
   require_consent?: boolean;
   consent_text?: string | null;
   start_date?: string | null;
@@ -419,7 +421,12 @@ export class FormService {
       `${this.apiUrl}/public-test/${formId}/submit`, { data }, { params: { token } });
   }
 
-  submitResponse(linkUuid: string, data: Record<string, unknown>, clientSubmissionId: string): Observable<{ message: string; id: string }> {
-    return this.http.post<{ message: string; id: string }>(`${this.apiUrl}/submit/${linkUuid}`, { data, client_submission_id: clientSubmissionId });
+  /** respondentCopyEmail: el encuestado pidió una copia de sus respuestas (el servidor no lo guarda). */
+  submitResponse(linkUuid: string, data: Record<string, unknown>, clientSubmissionId: string, respondentCopyEmail?: string | null): Observable<{ message: string; id: string }> {
+    return this.http.post<{ message: string; id: string }>(`${this.apiUrl}/submit/${linkUuid}`, {
+      data,
+      client_submission_id: clientSubmissionId,
+      ...(respondentCopyEmail ? { respondent_copy_email: respondentCopyEmail } : {}),
+    });
   }
 }
