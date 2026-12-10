@@ -18,6 +18,7 @@ RUN chmod 0755 /usr/local/bin/otm-entrypoint.sh \
     && rm -f /etc/nginx/http.d/default.conf \
     && sed -i -e '/^user = /d' -e '/^group = /d' /usr/local/etc/php-fpm.d/www.conf \
     && mkdir -p /var/www/html/storage/app/public/avatars /var/www/html/storage/app/public/videos \
+    && mkdir -p /var/www/html/storage/framework/cache/data \
     && chown -R www:www /var/www/html/storage /var/www/html/bootstrap/cache
 
 USER www
