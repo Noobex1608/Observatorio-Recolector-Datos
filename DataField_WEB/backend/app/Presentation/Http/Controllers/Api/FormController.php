@@ -147,8 +147,8 @@ class FormController extends Controller
                 $query->where('user_id', $user->id)
                     ->orWhereHas('shares', fn ($q) => $q->where('user_id', $user->id));
             })
-            ->select('id', 'title', 'state', 'link_uuid', 'step_by_step')
-            ->with('zones:id,form_id,target_responses')
+            ->select('id', 'title', 'state', 'link_uuid', 'step_by_step', 'project_id')
+            ->with(['zones:id,form_id,target_responses', 'project:id,respondent_copy'])
             ->latest()
             ->get();
 
@@ -167,6 +167,7 @@ class FormController extends Controller
                 'target_responses' => $stats['target_responses'] ?? null,
                 'responses_count' => $stats['responses_count'] ?? null,
                 'uses_zones' => $form->zones->isNotEmpty(),
+                'respondent_copy' => $form->project?->respondent_copy === true,
                 // Avance por zona para que la app actualice cuántas encuestas faltan sin volver a descargar.
                 'zones_progress' => $form->zones->map(fn ($zone) => [
                     'id' => $zone->id,
@@ -185,7 +186,7 @@ class FormController extends Controller
         $form = $request->getForm();
         $currentUser = $request->user();
         $data = $request->input('data', []);
-        $response = $this->storeFormResponse->submit($form, $currentUser, is_array($data) ? $data : [], $request->string('client_submission_id')->toString());
+        $response = $this->storeFormResponse->submit($form, $currentUser, is_array($data) ? $data : [], $request->string('client_submission_id')->toString(), $request->input('respondent_copy_email'));
 
         return response()->json(['message' => __('Respuesta guardada'), 'id' => $response->id], 201);
     }
@@ -801,6 +802,7 @@ class FormController extends Controller
         }
 
         $data = $form->toArray();
+        $data['respondent_copy'] = $this->respondentCopy($form);
         $data['questions'] = $form->questions->map(fn ($q) => $this->formatMobileQuestion($q))->toArray();
         $data['project_zones'] = $form->zones()->get(['id', 'name', 'geofence_type', 'target_lat', 'target_lng', 'radius_meters', 'geometry_json'])->toArray();
 
@@ -820,7 +822,7 @@ class FormController extends Controller
 
         $data = $request->data ?? [];
         $dataArray = is_array($data) ? $data : [];
-        $response = $this->storeFormResponse->submit($form, $request->user(), $dataArray, $request->string('client_submission_id')->toString());
+        $response = $this->storeFormResponse->submit($form, $request->user(), $dataArray, $request->string('client_submission_id')->toString(), $request->input('respondent_copy_email'));
 
         return response()->json([
             'message' => __('Respuesta guardada'),
@@ -867,6 +869,12 @@ class FormController extends Controller
 
     private const TEST_LINK_DAYS = 7;
 
+    /** El encuestado puede pedir una copia de sus respuestas por correo (lo activa el líder del proyecto). */
+    private function respondentCopy(Form $form): bool
+    {
+        return (bool) $form->project()->value('respondent_copy');
+    }
+
     private function testLinkSignature(string $formId, int $expires): string
     {
         return hash_hmac('sha256', "form-test|{$formId}|{$expires}", (string) config('app.key'));
@@ -890,6 +898,7 @@ class FormController extends Controller
         $data = $form->only(['id', 'title', 'description', 'state', 'step_by_step', 'require_consent', 'consent_text', 'start_date', 'end_date']);
         $data['questions'] = $form->questions->map(fn ($q) => $this->formatMobileQuestion($q))->toArray();
         $data['test_mode'] = true;
+        $data['respondent_copy'] = $this->respondentCopy($form);
 
         return response()->json($data);
     }
@@ -1662,6 +1671,7 @@ class FormController extends Controller
         $data['end_date'] = $form->end_date?->format('Y-m-d');
         $data['questions'] = $form->questions->map(fn ($q) => $this->formatMobileQuestion($q))->toArray();
 
+        $data['respondent_copy'] = $form->project?->respondent_copy === true;
         if ($form->project) {
             $data['project_name'] = $form->project->name;
             $data['project_description'] = $form->project->description;

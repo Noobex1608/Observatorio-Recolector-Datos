@@ -376,3 +376,50 @@ describe('Matriz Likert con columna de observaciones', () => {
     expect(sent['_observaciones']).toEqual({ m: { Rigor: 'Mejorar las series' } });
   });
 });
+
+describe('Copia de las respuestas al encuestado', () => {
+  const single = {
+    id: 'f3', title: 'Opinión', step_by_step: false, respondent_copy: true,
+    questions: [{ id: 'q1', type: 'TEXT', label: 'Comentario', order: 0, required: true }],
+  };
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
+  it('solo se ofrece si el proyecto la activó', () => {
+    const on = open({ fetchPublicForm: () => of(single), submitResponse: vi.fn() });
+    expect(on.component.showCopyBox()).toBe(true);
+    const off = open({ fetchPublicForm: () => of({ ...single, respondent_copy: false }), submitResponse: vi.fn() });
+    expect(off.component.showCopyBox()).toBe(false);
+  });
+
+  it('pide un correo válido si se marca la casilla y lo envía sin guardarlo en la pestaña', () => {
+    const submitResponse = vi.fn(() => of({ message: 'ok', id: 'r1' }));
+    const { component } = open({ fetchPublicForm: () => of(single), submitResponse });
+    component.acceptConsent();
+    component.setAnswer('q1', 'Todo bien');
+    component.setCopyRequested(true);
+    component.setCopyEmail('no-es-correo');
+    component.onSubmit();
+
+    expect(submitResponse).not.toHaveBeenCalled();
+    expect(component.copyError()).toBe('forms.collect.copy.invalid');
+
+    component.setCopyEmail(' Vecina@Correo.test ');
+    component.onSubmit();
+
+    expect((submitResponse.mock.calls[0] as unknown[])[3]).toBe('vecina@correo.test');
+    expect(component.copySentTo()).toBe('vecina@correo.test');
+    expect(sessionStorage.getItem('uleam:collect:abc') ?? '').not.toContain('vecina');
+  });
+
+  it('sin marcar la casilla no envía correo', () => {
+    const submitResponse = vi.fn(() => of({ message: 'ok', id: 'r1' }));
+    const { component } = open({ fetchPublicForm: () => of(single), submitResponse });
+    component.acceptConsent();
+    component.setAnswer('q1', 'Todo bien');
+    component.setCopyEmail('vecina@correo.test');
+    component.onSubmit();
+
+    expect((submitResponse.mock.calls[0] as unknown[])[3]).toBeNull();
+  });
+});

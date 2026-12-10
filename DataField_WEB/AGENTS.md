@@ -220,6 +220,14 @@ El registro publico esta deshabilitado. Los usuarios se crean desde el panel adm
 - Contenido: por defecto, solo el aviso (formulario, proyecto, encuestador, fecha, zona) y el enlace a `/admin/forms/{id}/responses`, que pide iniciar sesion. Con `include_answers` (solo `instant`) agrega el texto de cada respuesta, recortado a 500 caracteres y con el Markdown escapado (el encuestado no puede crear enlaces en el correo). Fotos, audio, video y firmas nunca van en el correo.
 - Sale por el correo de la app (`MAIL_MAILER=microsoft-graph`, `MICROSOFT_MAIL_SENDER`); el buzon tiene limite diario de envio en Microsoft 365, por eso el tope y el resumen.
 
+### Copia de respuestas al encuestado
+
+- Interruptor del proyecto (`projects.respondent_copy`, apagado por defecto): lo cambia el lider o el `SUPER_ADMIN` en la pestaña «Avisos por correo» de `/admin/proyectos` (`RespondentCopyComponent`; `GET/PUT /api/projects/{id}/respondent-copy`). Queda en Auditoria (`PROJECT_RESPONDENT_COPY`).
+- Si esta activo, la encuesta publica (`/collect/:uuid`, junto a «Enviar» o en el ultimo paso) y la PWA (al final) muestran una casilla opcional y un campo de correo. El formulario lo sabe por `respondent_copy` en `/api/forms/fetch/{uuid}`, `/api/mobile/forms` y `/api/mobile/forms/metadata`.
+- El envio manda `respondent_copy_email` fuera de `data` (`POST /api/forms/submit/{uuid}` y `/api/mobile/submit`). No se guarda en la respuesta ni en otra tabla: `SendRespondentCopy` lo usa despues de confirmar y la copia va por la cola (`RespondentCopyNotification`). En la PWA se guarda en IndexedDB (`copiaCorreo`) solo hasta enviar la encuesta; en la web no se guarda en `sessionStorage`.
+- Un reintento del mismo envio no manda otra copia. Topes: 5 copias por correo y dia, 500 por formulario y dia (cache); pasado el tope la respuesta se guarda igual.
+- Contenido: texto de las respuestas con el Markdown escapado; sin archivos, firmas ni ubicaciones (GPS) y sin enlace a DataField.
+
 ### Registro de respuesta en PDF para firma
 
 - Botón «PDF para firma» en el detalle de cada respuesta (`/admin/forms/{id}/responses`). Lo arma el navegador con jsPDF (`ResponseRecordPdfService`); no hay endpoint nuevo.

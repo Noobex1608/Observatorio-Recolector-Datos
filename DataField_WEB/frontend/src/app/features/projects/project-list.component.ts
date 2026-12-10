@@ -18,6 +18,7 @@ import { Form, FormService } from '@core/services/form.service';
 import { CollectorCandidate, CollectorImportRow, METHODOLOGY_FIELDS, Project, RandomAssignment, ProjectCollector, ProjectMember, ProjectService, ProjectTechnicalSheet, ProjectZone, ProjectZonePayload } from '@core/services/project.service';
 import { SupervisionCollectorsComponent } from './supervision/supervision-collectors.component';
 import { ResponseNotificationsComponent } from '@shared/components/response-notifications/response-notifications.component';
+import { RespondentCopyComponent } from '@shared/components/respondent-copy/respondent-copy.component';
 import { MapGeofenceSelectorComponent, GeofenceSelectionEvent } from '@shared/components/map-geofence-selector/map-geofence-selector.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@core/services/language.service';
@@ -67,6 +68,7 @@ interface MemberSlot {
     MapGeofenceSelectorComponent,
     SupervisionCollectorsComponent,
     ResponseNotificationsComponent,
+    RespondentCopyComponent,
     TranslateModule,
   ],
   template: `
@@ -926,6 +928,7 @@ interface MemberSlot {
                       <ng-template matTabContent>
                         <div class="tab-body">
                           <app-response-notifications target="project" [targetId]="project.id" [startExpanded]="true" />
+                          <app-respondent-copy [projectId]="project.id" />
                         </div>
                       </ng-template>
                     </mat-tab>

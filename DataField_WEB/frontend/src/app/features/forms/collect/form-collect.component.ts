@@ -89,6 +89,9 @@ interface QuestionVisualMeta {
           <mat-icon>check_circle</mat-icon>
           <h2>{{ 'forms.collect.submittedTitle' | translate }}</h2>
           <p>{{ 'forms.collect.submittedText' | translate }}</p>
+          @if (copySentTo()) {
+            <p class="copy-sent">{{ 'forms.collect.copy.sent' | translate: { email: copySentTo() } }}</p>
+          }
           <button mat-raised-button color="primary" (click)="resetForm()" type="button">
             {{ 'forms.collect.sendAnother' | translate }}
           </button>
@@ -421,6 +424,37 @@ interface QuestionVisualMeta {
               }
             }
 
+            @if (showCopyBox()) {
+              <!-- Copia de las respuestas al encuestado: opcional, la ofrece el líder del proyecto. -->
+              <section class="copy-box" [attr.aria-label]="'forms.collect.copy.request' | translate">
+                <label class="copy-check">
+                  <input type="checkbox" [checked]="copyRequested()" (change)="setCopyRequested($any($event.target).checked)" [disabled]="submitting()" />
+                  <span>{{ 'forms.collect.copy.request' | translate }}</span>
+                </label>
+                @if (copyRequested()) {
+                  <label class="copy-field">
+                    <span>{{ 'forms.collect.copy.email' | translate }}</span>
+                    <input
+                      type="email"
+                      name="respondent_copy_email"
+                      autocomplete="email"
+                      inputmode="email"
+                      maxlength="254"
+                      [placeholder]="'forms.collect.copy.placeholder' | translate"
+                      [value]="copyEmail()"
+                      (input)="setCopyEmail($any($event.target).value)"
+                      [disabled]="submitting()"
+                      [attr.aria-invalid]="copyError() ? true : null"
+                      aria-describedby="copy-email-hint"
+                    />
+                    <small id="copy-email-hint" [class.copy-error]="copyError()">
+                      {{ (copyError() || 'forms.collect.copy.hint') | translate }}
+                    </small>
+                  </label>
+                }
+              </section>
+            }
+
             @if (submitError()) {
               <p class="submit-error" role="alert">{{ submitError() }}</p>
             }
@@ -695,6 +729,69 @@ interface QuestionVisualMeta {
         gap: 0.75rem;
       }
 
+      .copy-box {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--hover-bg);
+      }
+
+      .copy-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.55rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .copy-check input {
+        margin-top: 0.2rem;
+        width: 1.05rem;
+        height: 1.05rem;
+        accent-color: var(--primary-600);
+      }
+
+      .copy-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .copy-field input {
+        min-height: 44px;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--card-bg);
+        color: var(--text-primary);
+        font: inherit;
+        font-weight: 400;
+      }
+
+      .copy-field input[aria-invalid='true'] {
+        border-color: var(--error-color);
+      }
+
+      .copy-field small {
+        color: var(--text-secondary);
+        font-weight: 400;
+        line-height: 1.4;
+      }
+
+      .copy-field small.copy-error {
+        color: var(--error-color);
+        font-weight: 600;
+      }
+
+      .copy-sent {
+        color: var(--text-secondary);
+      }
+
       .submit-error {
         margin: 0;
         padding: 0.75rem 1rem;
@@ -909,6 +1006,14 @@ export class FormCollectComponent implements OnInit {
   currentStepIndex = signal(0);
   stepHistory = signal<number[]>([0]);
   submitError = signal('');
+
+  /** Copia de las respuestas al encuestado. El correo solo vive en memoria: no se guarda en la pestaña. */
+  copyRequested = signal(false);
+  copyEmail = signal('');
+  copyError = signal('');
+  copySentTo = signal('');
+  /** Se ofrece al final: en lista, junto a «Enviar»; paso a paso, en el último paso. */
+  showCopyBox = computed(() => this.form()?.respondent_copy === true && (!this.form()?.step_by_step || this.isLastStep()));
   private restored = false;
 
   orderedQuestions = computed(() =>
@@ -1441,6 +1546,10 @@ export class FormCollectComponent implements OnInit {
     this.consentDeclined.set(false);
     this.error.set('');
     this.submitError.set('');
+    this.copyRequested.set(false);
+    this.copyEmail.set('');
+    this.copyError.set('');
+    this.copySentTo.set('');
     this.clearProgress();
   }
 
@@ -1488,8 +1597,30 @@ export class FormCollectComponent implements OnInit {
     return this.getQuestionSectionName(previous) !== this.getQuestionSectionName(question);
   }
 
+  setCopyRequested(requested: boolean): void {
+    this.copyRequested.set(requested);
+    this.copyError.set('');
+  }
+
+  setCopyEmail(email: string): void {
+    this.copyEmail.set(email);
+    if (this.copyError()) this.copyError.set('');
+  }
+
+  /** Correo para la copia si se pidió (null si no), o false si falta o no es válido. */
+  private copyEmailForSubmit(): string | null | false {
+    if (!this.showCopyBox() || !this.copyRequested()) return null;
+    const email = this.copyEmail().trim().toLowerCase();
+    const error = !email ? 'forms.collect.copy.required'
+      : email.length > 254 || !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email) ? 'forms.collect.copy.invalid' : '';
+    this.copyError.set(error);
+    return error ? false : email;
+  }
+
   private submitAnswers(): void {
     if (!this.consentAccepted()) return;
+    const copyEmail = this.copyEmailForSubmit();
+    if (copyEmail === false) return;
     this.submitting.set(true);
     this.submitError.set('');
 
@@ -1519,8 +1650,11 @@ export class FormCollectComponent implements OnInit {
       return;
     }
 
-    this.formService.submitResponse(this.linkUuid, this.normalizedAnswers(), this.clientSubmissionId).subscribe({
+    this.formService.submitResponse(this.linkUuid, this.normalizedAnswers(), this.clientSubmissionId, copyEmail).subscribe({
       next: () => {
+        this.copySentTo.set(copyEmail ?? '');
+        this.copyEmail.set('');
+        this.copyRequested.set(false);
         this.submitted.set(true);
         this.submitting.set(false);
       },

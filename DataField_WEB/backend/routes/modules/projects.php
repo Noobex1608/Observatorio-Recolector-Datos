@@ -31,6 +31,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Avisos por correo de las respuestas de todos los formularios del proyecto (líder)
     Route::get('/{projectId}/response-notifications', [ResponseNotificationController::class, 'showProject']);
     Route::put('/{projectId}/response-notifications', [ResponseNotificationController::class, 'updateProject']);
+    // Copia de sus respuestas al encuestado que la pida al terminar (líder)
+    Route::get('/{projectId}/respondent-copy', [ResponseNotificationController::class, 'showRespondentCopy']);
+    Route::put('/{projectId}/respondent-copy', [ResponseNotificationController::class, 'updateRespondentCopy']);
 
     // Ficha Técnica General
     Route::prefix('/{projectId}/technical-sheet')->group(function () {

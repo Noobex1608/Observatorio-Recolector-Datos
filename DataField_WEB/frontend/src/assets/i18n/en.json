@@ -1155,6 +1155,15 @@
           "tooLong": "The video is {{duration}} s long; the maximum for this question is {{limit}} s.",
           "readFailed": "The file could not be read."
         }
+      },
+      "copy": {
+        "request": "Send me a copy of my answers by email",
+        "email": "Email",
+        "placeholder": "name@example.com",
+        "hint": "Only used to send you the copy; it is not stored with your answers. Files, signatures and locations are not included.",
+        "required": "Enter the email where we should send the copy.",
+        "invalid": "Check the email: it does not look valid.",
+        "sent": "We will send a copy of your answers to {{email}}."
       }
     },
     "textFormats": {
@@ -2034,5 +2043,16 @@
     },
     "footer": "ULEAM DataField · Record {{id}}",
     "page": "Page {{page}} of {{pages}}"
+  },
+  "respondentCopy": {
+    "title": "Copy of answers for the respondent",
+    "subtitle": "At the end, respondents can ask for a copy of their answers by email.",
+    "enable": "Offer the copy at the end of this project’s surveys",
+    "hint": "An optional checkbox appears in the web survey and in the app. The respondent’s email is not stored and the copy leaves out files, signatures and locations.",
+    "loading": "Loading…",
+    "loadFailed": "This option could not be loaded.",
+    "savedOn": "Respondents can now ask for a copy of their answers.",
+    "savedOff": "The copy of answers is no longer offered.",
+    "saveFailed": "The change could not be saved."
   }
 }

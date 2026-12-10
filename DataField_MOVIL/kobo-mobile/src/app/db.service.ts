@@ -56,6 +56,8 @@ export interface FormDefinition {
   project_zones?: ProjectZoneInfo[];
   /** El formulario tiene zonas delimitadas. Sin zonas (opcionales) se responde desde cualquier lugar. */
   uses_zones?: boolean;
+  /** El encuestado puede pedir al terminar una copia de sus respuestas por correo (lo activa el líder). */
+  respondent_copy?: boolean;
 }
 
 export type QuestionType =
@@ -143,6 +145,8 @@ export interface SavedResponse {
   duration: string;
   /** Motivo del último envío rechazado (p. ej. archivos demasiado grandes); se borra al enviarse. */
   errorEnvio?: string;
+  /** Correo del encuestado que pidió copia de sus respuestas. Solo hasta enviarla: se borra al enviarse. */
+  copiaCorreo?: string;
 }
 
 export interface FormInfo {

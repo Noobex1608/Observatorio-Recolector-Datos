@@ -61,6 +61,10 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
   cargando = true;
   errorCarga = '';
   draftId: number | null = null;
+  /** Copia de sus respuestas al encuestado (si el proyecto la ofrece). El correo se borra al enviarse. */
+  copiaPedida = false;
+  copiaCorreo = '';
+  copiaError = '';
   targetAlcanzado = false;
   flujoFinalizado = false;
   preguntaActualIndex = 0;
@@ -164,6 +168,8 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
         if (draft && draft.answers) {
           this.respuestas = draft.answers;
           this.draftId = draft.id ?? null;
+          this.copiaCorreo = draft.copiaCorreo ?? '';
+          this.copiaPedida = !!draft.copiaCorreo;
           if (draft.answers['_project_geofence']) {
             const geo = draft.answers['_project_geofence'];
             this.zonaValidada = this.zonasProyecto.find(z => z.id === geo.zone_id) || null;
@@ -796,7 +802,9 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
       }),
       estado,
       createdAt: this.tiempoInicioFormato,
-      duration: this.duracionTexto
+      duration: this.duracionTexto,
+      // Sin pedirla queda vacía (así se borra si se desmarcó después de un borrador).
+      copiaCorreo: this.ofreceCopia && this.copiaPedida ? this.copiaCorreo.trim().toLowerCase() || undefined : undefined,
     };
 
     try {
@@ -842,7 +850,29 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
     }
   }
 
+  get ofreceCopia(): boolean {
+    return this.formulario?.respondent_copy === true;
+  }
+
+  cambiarCopiaPedida(pedida: boolean) {
+    this.copiaPedida = pedida;
+    this.copiaError = '';
+  }
+
+  /** Revisa el correo de la copia antes de terminar; true si se puede seguir. */
+  private copiaValida(): boolean {
+    if (!this.ofreceCopia || !this.copiaPedida) return true;
+    const correo = this.copiaCorreo.trim().toLowerCase();
+    this.copiaError = !correo ? 'Escriba el correo al que enviaremos la copia.'
+      : correo.length > 254 || !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(correo) ? 'Revise el correo: no parece válido.' : '';
+    return !this.copiaError;
+  }
+
   async guardarFormulario() {
+    if (!this.copiaValida()) {
+      this.toast.show(this.copiaError, 'error');
+      return;
+    }
     try {
       this.guardando = true;
       // Punto de fin: se espera poco para no frenar al encuestador; sin señal se guarda igual.

@@ -19,6 +19,8 @@ class Project extends Model
 
     protected $casts = [
         'response_notifications' => 'array',
+        // El encuestado puede pedir una copia de sus respuestas por correo (lo decide el líder).
+        'respondent_copy' => 'boolean',
     ];
 
     /** Correo de aviso que fija el líder: no sale en el JSON del proyecto (lo ven encuestadores). */

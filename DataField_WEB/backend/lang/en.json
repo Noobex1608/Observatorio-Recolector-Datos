@@ -454,5 +454,12 @@
     "Resumen del :day: :count respuesta|Resumen del :day: :count respuestas": "Summary for :day: :count response|Summary for :day: :count responses",
     ":form (:project): :count respuesta|:form (:project): :count respuestas": ":form (:project): :count response|:form (:project): :count responses",
     "Recibe este correo porque está configurado como aviso de las respuestas de este formulario. Para dejar de recibirlo, pida al líder del proyecto o al administrador que lo quite.": "You are receiving this email because it is set up as an alert for this form's responses. To stop receiving it, ask the project leader or the administrator to remove it.",
-    "Recibe este correo porque está configurado como aviso de las respuestas de estos formularios. Para dejar de recibirlo, pida al líder del proyecto o al administrador que lo quite.": "You are receiving this email because it is set up as an alert for these forms' responses. To stop receiving it, ask the project leader or the administrator to remove it."
+    "Recibe este correo porque está configurado como aviso de las respuestas de estos formularios. Para dejar de recibirlo, pida al líder del proyecto o al administrador que lo quite.": "You are receiving this email because it is set up as an alert for these forms' responses. To stop receiving it, ask the project leader or the administrator to remove it.",
+    "Copia de sus respuestas: :form": "Copy of your answers: :form",
+    "Gracias por participar": "Thank you for taking part",
+    "Esta es la copia de las respuestas que registró.": "This is a copy of the answers you submitted.",
+    "Encuesta: :form": "Survey: :form",
+    "Sus respuestas": "Your answers",
+    "Los archivos, firmas y ubicaciones no se incluyen en esta copia.": "Files, signatures and locations are not included in this copy.",
+    "Recibe este correo porque se pidió una copia de las respuestas al terminar la encuesta. Si no fue usted, puede ignorarlo.": "You are receiving this email because a copy of the answers was requested at the end of the survey. If it wasn't you, you can ignore it."
 }

@@ -59,7 +59,7 @@ class ResponseReceivedNotification extends Notification implements ShouldQueue
 
         if ($this->includeAnswers) {
             $mail->line('**'.__('Respuestas').'**');
-            foreach ($this->answers() as [$label, $value]) {
+            foreach (self::answers($this->response) as [$label, $value]) {
                 $mail->line('**'.self::escape($label).':** '.self::escape($value));
             }
         }
@@ -69,13 +69,19 @@ class ResponseReceivedNotification extends Notification implements ShouldQueue
             ->line(__('Recibe este correo porque está configurado como aviso de las respuestas de este formulario. Para dejar de recibirlo, pida al líder del proyecto o al administrador que lo quite.'));
     }
 
-    /** @return list<array{0: string, 1: string}> */
-    private function answers(): array
+    /**
+     * Pregunta y respuesta en texto, en el orden del instrumento con que se respondió.
+     * Para el encuestado ($forRespondent) se omiten archivos y ubicación: no los necesita en su copia y
+     * un correo puede reenviarse.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function answers(FormResponse $response, bool $forRespondent = false): array
     {
-        $data = is_array($this->response->data) ? $this->response->data : [];
-        $questions = $this->response->instrument_snapshot['questions'] ?? null;
+        $data = is_array($response->data) ? $response->data : [];
+        $questions = $response->instrument_snapshot['questions'] ?? null;
         if (! is_array($questions)) {
-            $questions = $this->response->form->questions()->get()->map->only(['id', 'type', 'label', 'order'])->all();
+            $questions = $response->form->questions()->get()->map->only(['id', 'type', 'label', 'order'])->all();
         }
         usort($questions, fn ($a, $b) => ($a['order'] ?? 0) <=> ($b['order'] ?? 0));
         $notes = is_array($data['_observaciones'] ?? null) ? $data['_observaciones'] : [];
@@ -87,10 +93,13 @@ class ResponseReceivedNotification extends Notification implements ShouldQueue
             if ($type === 'NOTE' || $value === null || $value === '' || $value === []) {
                 continue;
             }
+            if ($forRespondent && in_array($type, ['SIGNATURE', 'MULTIMEDIA', 'GPS'], true)) {
+                continue;
+            }
             $text = match ($type) {
                 'SIGNATURE', 'MULTIMEDIA' => __('[archivo: véalo en DataField]'),
                 'GPS' => is_array($value) ? trim(($value['latitude'] ?? $value['lat'] ?? '').', '.($value['longitude'] ?? $value['lng'] ?? ''), ', ') : '',
-                'LIKERT' => $this->likert($value, is_array($notes[$question['id']] ?? null) ? $notes[$question['id']] : []),
+                'LIKERT' => self::likert($value, is_array($notes[$question['id']] ?? null) ? $notes[$question['id']] : []),
                 default => is_array($value) ? implode(', ', array_map(fn ($item) => is_scalar($item) ? (string) $item : '', $value)) : (string) $value,
             };
             if ($text !== '') {
@@ -104,7 +113,7 @@ class ResponseReceivedNotification extends Notification implements ShouldQueue
     /**
      * @param  array<string, string>  $notes
      */
-    private function likert(mixed $value, array $notes): string
+    private static function likert(mixed $value, array $notes): string
     {
         if (! is_array($value)) {
             return '';
