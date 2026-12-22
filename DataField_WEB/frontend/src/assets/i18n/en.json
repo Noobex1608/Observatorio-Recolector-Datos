@@ -407,6 +407,7 @@
       "projectFilter": "Filter by project",
       "noProject": "No project",
       "noOwner": "No creator",
+      "returnToDraftWarning": "“{{title}}” will no longer be archived and you will be able to edit its questions. This only works if it has no responses. First, make sure no collector has unsent surveys for this form on their phone: they could be rejected if you change the questions.",
       "deletePermanentWarning": "You are about to permanently delete \"{{title}}\". The form, its questions, data, and responses will be deleted. This action cannot be undone.",
       "updatedAt": "Updated: {{date}}",
       "publicLinkTitle": "Collection link",
@@ -446,6 +447,7 @@
       "actions": {
         "edit": "Edit",
         "more": "More options",
+        "returnToDraft": "Return to draft",
         "viewLink": "View link"
       },
       "roles": {
@@ -461,6 +463,7 @@
         "shareEmail": "Enter a valid email",
         "share": "Failed to share form",
         "updateShare": "Failed to update target",
+        "returnToDraft": "Failed to return the form to draft",
         "removeShare": "Failed to remove access"
       },
       "clearSearch": "Clear search",
@@ -1355,6 +1358,7 @@
     "page": {
       "eyebrow": "Project management",
       "newProject": "New project",
+      "existing": "Existing projects ({{count}})",
       "editProject": "Edit project",
       "newProjectIntro": "A project groups the forms, zones and team of a survey.",
       "closeNoSave": "Close without saving",
@@ -1395,6 +1399,7 @@
         "downloadCredentials": "Download credentials CSV",
         "addExisting": "Add existing users",
         "addExistingTitle": "Add collectors who already have an account",
+        "addExistingHint": "Showing the 30 most recent users with the Collector role; search to find the rest. Supervisors are assigned in “Edit project”.",
         "searchCandidates": "Search by name, email or ID number...",
         "searchCandidatesLabel": "Search existing users",
         "noId": "no ID number",
@@ -1447,7 +1452,13 @@
         "clear": "Clear",
         "searchEnumerator": "Search collector by name, email or role...",
         "searchEnumeratorPlaceholder": "E.g. Steven, collector...",
-        "noActive": "This project has no active collectors yet. Import them from the Collectors tab.",
+        "noActive": "This project has no active collectors yet. You can save the zone without them and assign them later; add them in the “Forms and Members” tab.",
+        "supervisor": "Zone supervisor (optional)",
+        "noSupervisor": "No supervisor",
+        "supervisorHint": "They will be able to distribute the collectors of this zone.",
+        "supervisorEmpty": "Add supervisors in “Edit project”.",
+        "supervisorValue": "Supervisor: {{name}}",
+        "assignCollectors": "Assign collectors",
         "noSearchResults": "No collectors match the search.",
         "mapTitle": "Boundary on the map",
         "defaultDescription": "Zone",

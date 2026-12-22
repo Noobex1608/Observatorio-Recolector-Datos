@@ -113,6 +113,8 @@ Una por proyecto (pestaña «Ficha metodologica» en `/admin/proyectos`; API `/a
 - Las zonas de un formulario (`project_zones`) son opcionales: se publica sin ellas y las respuestas no exigen `_project_geofence`. Si el formulario tiene zonas, el encuestador debe indicar una zona asignada (o una excepcion justificada).
 - La API movil devuelve `uses_zones` (en `/api/mobile/forms` y en los metadatos de avance); la PWA solo muestra «Sin zona asignada» cuando el formulario usa zonas y al encuestador no le toco ninguna.
 - Meta de la zona: el envio la compara con `project_zones.responses_received` (respuestas vigentes de la zona), no con un `COUNT`, porque se revisa con la fila del formulario bloqueada. Lo mantienen los eventos de `FormResponse` (crear suma, anular resta, restaurar suma); no sale en la API. Si se agrega otra forma de crear, anular o mover respuestas entre zonas sin pasar por Eloquent, hay que ajustar el contador. Las pantallas siguen contando desde `form_responses`.
+- Supervisor de la zona (`project_zones.supervisor_id`, opcional): lo elige el lider entre los supervisores del proyecto. Ese supervisor reparte encuestadores del equipo solo en sus zonas (`POST .../zones/bulk-assign`); no crea, edita ni borra zonas. Al quitarlo del proyecto sus zonas quedan sin supervisor.
+- Mapa del equipo (`GET /api/projects/{id}/supervision/map`): zonas, supervisores y encuestadores con la ultima ubicacion registrada en una encuesta enviada, su hora y si cae en sus zonas asignadas. No es ubicacion en vivo y los supervisores no tienen ubicacion. El lider ve todo; el supervisor, solo sus zonas.
 
 ### Ficha tecnica del formulario
 
@@ -137,6 +139,7 @@ Las respuestas (`/admin/forms/:id/responses`) muestran contadores de progreso po
 - Al enviar respuesta, `responses_count` local se incrementa para mantener progreso preciso.
 - Formularios retirados: al sincronizar con conexion (inicio, lista y despues de enviar), los formularios del telefono que `/api/mobile/forms/metadata` ya no devuelve (archivados, eliminados o sin asignar) pierden su registro local de enviadas (`SyncService.limpiarEnviados`, solo estado `enviado`) y se quitan del telefono; si tienen borradores o pendientes de envio se conservan y se avisa. «Quitar formularios» tiene una casilla opcional (desmarcada) para borrar tambien el registro de enviadas. Nunca se borran borradores ni pendientes.
 - Perfil de usuario editable (`/perfil`).
+- Mapa (`/mapa`): el encuestador ve sus zonas desde los formularios descargados (sin señal); lider y supervisor consultan el mapa del equipo en linea.
 - Pide almacenamiento persistente (`navigator.storage.persist()`) al abrir y al terminar encuestas, para que el navegador no borre borradores ni pendientes; el estado se ve en Ajustes.
 - Antes de terminar una encuesta revisa el limite del servidor por respuesta (35 MB y 10 archivos en total, `utils/media-limits.ts`); los envios rechazados que no se arreglan reintentando guardan su motivo (`errorEnvio`) y se muestra en «Listo para enviar».
 - Las fotos se reducen al elegirlas o tomarlas (`utils/reducir-foto.ts`): lado mayor de 1600 px, JPEG al 80 % y sin EXIF (~0,5 MB en vez de 5-30 MB). Si el navegador no puede decodificarla (p. ej. HEIC) o no pesa menos, se guarda la original.
@@ -258,8 +261,8 @@ Roles globales:
 - `ADMIN`: gestiona proyectos, asigna lideres de proyecto y crea/gestiona formularios dentro de proyectos. Gestiona usuarios con roles `PROJECT`, `SUPERVISOR` y `RECOLECTOR` y aprueba solicitudes de acceso.
 - `PROJECT`: gestiona formularios dentro de proyectos asignados.
 - Lideres de un proyecto: usuarios `PROJECT`, `ADMIN` o `SUPER_ADMIN` (`User::LEADER_ROLES`); un administrador asignado como lider valida la ficha tecnica y crea formularios como cualquier lider (`leadsProject`). Candidatos (`GET /api/projects/leaders`): un `ADMIN` ve lideres de proyecto y administradores; un `SUPER_ADMIN` ve tambien superadministradores. Un `ADMIN` no puede asignar superadministradores, pero conserva al que ya era lider al editar.
-- `SUPERVISOR`: supervision de campo de los proyectos asignados.
-- `RECOLECTOR`: usuario movil de recoleccion; solo ve formularios asignados.
+- `SUPERVISOR`: supervision de campo de los proyectos asignados y reparto de encuestadores en las zonas que le da el lider.
+- `RECOLECTOR` (en pantalla, «Encuestador»): usuario movil de recoleccion; solo ve formularios asignados.
 
 Los permisos `PROJECT` y `RECOLECTOR` pertenecen a la comparticion de formularios, no sustituyen el rol global del usuario.
 La columna `target_responses` en `form_user_shares` define respuestas objetivo por usuario asignado.
@@ -269,6 +272,11 @@ Todo formulario debe pertenecer a un proyecto. Los usuarios `RECOLECTOR` no acce
 
 Los estados en backend son `DRAFT`, `DEPLOYED`, `ARCHIVED`. El frontend usa los mismos nombres.
 **No usar `IMPLEMENTED`** — el equivalente es `DEPLOYED`.
+Un formulario `ARCHIVED` vuelve a `DRAFT` (`POST /api/forms/{id}/draft`) solo si nunca tuvo respuestas (cuentan las anuladas); si las tiene, se clona.
+
+### Saltos entre preguntas
+
+En paso a paso, el destino de un `GO_TO` se omite al avanzar en orden solo si todas las opciones de la pregunta de origen saltan o terminan (caminos exclusivos). Si alguna continua, el destino es un punto comun. La regla esta repetida en `FormFlowEngine`, `form-collect.component.ts` y `llenar-encuesta.component.ts`: se cambian juntas.
 
 ## Convenciones
 

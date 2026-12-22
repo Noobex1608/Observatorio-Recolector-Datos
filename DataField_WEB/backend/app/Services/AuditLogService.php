@@ -182,6 +182,7 @@ class AuditLogService
             'UPDATE' => "El usuario :name (:actor_role) modificó la estructura o configuración del formulario ':form'.",
             'DEPLOY' => "El usuario :name (:actor_role) publicó e implementó para recolección activa el formulario ':form'.",
             'ARCHIVE' => "El usuario :name (:actor_role) archivó el formulario ':form'.",
+            'RETURN_TO_DRAFT' => "El usuario :name (:actor_role) devolvió a borrador el formulario ':form'.",
             'DELETE' => "El usuario :name (:actor_role) eliminó el formulario ':form'.",
             'CLONE' => $sourceTitle !== null
                 ? "El usuario :name (:actor_role) clonó el formulario ':form' (Clonado de ':source')."
@@ -241,7 +242,7 @@ class AuditLogService
             'SUPER_ADMIN' => 'SuperAdministrador',
             'ADMIN' => 'Administrador',
             'PROJECT' => 'Líder de Proyecto',
-            'RECOLECTOR' => 'Recolector de Campo',
+            'RECOLECTOR' => 'Encuestador de Campo',
             default => null,
         };
 

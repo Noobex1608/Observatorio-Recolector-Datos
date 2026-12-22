@@ -12,9 +12,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { APP_INFO } from '../app-info';
 import { TranslatePipe } from '../translate.pipe';
 
-const ROLES: Record<string, string> = {
+export const ROLES: Record<string, string> = {
   SUPER_ADMIN: 'Super administrador', ADMIN: 'Administrador', PROJECT: 'Líder de proyecto',
-  SUPERVISOR: 'Supervisor', RECOLECTOR: 'Recolector',
+  SUPERVISOR: 'Supervisor', RECOLECTOR: 'Encuestador',
 };
 
 @Component({

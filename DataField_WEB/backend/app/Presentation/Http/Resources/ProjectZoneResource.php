@@ -41,6 +41,7 @@ class ProjectZoneResource extends JsonResource
                     'role' => $user->pivot->role ?? 'RECOLECTOR',
                 ]);
             }),
+            'supervisor' => $this->whenLoaded('supervisor', fn () => $this->supervisor?->only(['id', 'name'])),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

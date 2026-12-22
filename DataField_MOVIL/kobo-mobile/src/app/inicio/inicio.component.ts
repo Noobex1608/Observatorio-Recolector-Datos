@@ -8,6 +8,7 @@ import { ApiService } from '../api.service';
 import { SyncService, avisoRetirados, textoEspera } from '../sync.service';
 import { ThemeService } from '../theme.service';
 import { ToastService } from '../toast.service';
+import { ROLES } from '../ajustes/ajustes.component';
 import { TranslatePipe } from '../translate.pipe';
 import { StoragePersistenceService } from '../services/storage-persistence.service';
 
@@ -130,6 +131,15 @@ export class InicioComponent implements OnInit, OnDestroy {
 
   cerrarMenuPerfil() {
     this.mostrarMenuPerfil = false;
+  }
+
+  get rol(): string {
+    return ROLES[this.auth.obtenerRol() ?? ''] ?? '';
+  }
+
+  /** El líder y el supervisor ven al equipo en el mapa; el encuestador, sus zonas. */
+  get ayudaMapa(): string {
+    return ['', ROLES['RECOLECTOR']].includes(this.rol) ? 'map_help_own' : 'map_help_team';
   }
 
   get inicialUsuario(): string {

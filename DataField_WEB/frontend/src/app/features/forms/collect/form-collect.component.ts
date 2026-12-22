@@ -1850,13 +1850,22 @@ export class FormCollectComponent implements OnInit {
         continue;
       }
 
+      let leaving = 0;
+      const jumps: string[] = [];
       for (const rule of question.branch_rules) {
         const action = rule.action ?? (rule.next_question_id ? 'GO_TO' : 'CONTINUE');
-        if (action !== 'GO_TO' || typeof rule.next_question_id !== 'string') {
-          continue;
+        if (action === 'GO_TO' && rule.next_question_id) {
+          jumps.push(rule.next_question_id);
+          leaving += 1;
+        } else if (action === 'END_FORM') {
+          leaving += 1;
         }
+      }
 
-        targetIds.add(rule.next_question_id);
+      // Solo es un camino exclusivo si ninguna opción sigue con la pregunta siguiente; si alguna
+      // continúa, el destino es un punto común al que también se llega en orden (igual en FormFlowEngine).
+      if (leaving >= (Array.isArray(question.options) ? question.options.length : 0)) {
+        jumps.forEach((id) => targetIds.add(id));
       }
     }
 

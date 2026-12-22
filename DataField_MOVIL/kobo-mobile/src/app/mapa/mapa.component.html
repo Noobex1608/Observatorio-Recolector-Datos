@@ -1,0 +1,78 @@
+<header class="cabecera">
+  <button type="button" class="icono-boton" (click)="volver()" [attr.aria-label]="'back' | translate">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+  </button>
+  <h1>{{ 'map' | translate }}</h1>
+</header>
+
+<main class="contenido">
+  @if (esEquipo && proyectos().length > 0) {
+    <label class="proyecto">
+      <span>{{ 'map_project' | translate }}</span>
+      <select #proyecto (change)="cambiarProyecto(proyecto.value)">
+        @for (p of proyectos(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === proyectoId()">{{ p.name }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  <div #lienzo class="lienzo" role="application" [attr.aria-label]="'map' | translate"></div>
+
+  @if (sinCalles()) {
+    <p class="aviso" role="status">{{ 'map_no_tiles' | translate }}</p>
+  }
+  @if (cargando()) {
+    <p class="cargando" role="status">{{ 'loading' | translate }}</p>
+  }
+  @if (error()) {
+    <p class="aviso aviso-ambar" role="alert">{{ error() }}</p>
+    <button type="button" class="boton boton-borde" (click)="cargar()">{{ 'map_retry' | translate }}</button>
+  }
+  @if (vacio()) {
+    <p class="aviso">{{ (esEquipo ? 'map_empty_team' : 'map_empty_own') | translate }}</p>
+  }
+
+  @if (esEquipo) {
+    @if (datos().supervisors.length > 0) {
+      <h2>{{ 'map_supervisors' | translate }}</h2>
+      <div class="tarjeta">
+        @for (s of datos().supervisors; track s.id) {
+          <button type="button" class="item item-boton" [class.item-marcado]="seleccion() === 's' + s.id" (click)="irAZonas('s' + s.id, s.zone_ids)">
+            <span class="item-texto">
+              <span class="item-titulo">{{ s.name }}</span>
+              <span class="item-meta">{{ zonasDe(s.zone_ids) || ('map_no_zones' | translate) }} · {{ 'map_collectors' | translate }}: {{ encuestadoresDe(s.zone_ids) }}</span>
+            </span>
+          </button>
+        }
+      </div>
+    }
+    @if (datos().collectors.length > 0) {
+      <h2>{{ 'map_collectors' | translate }}</h2>
+      <p class="resumen">{{ 'map_last_hint' | translate }}</p>
+      <div class="tarjeta">
+        @for (c of datos().collectors; track c.id) {
+          <button type="button" class="item item-boton" [class.item-marcado]="seleccion() === 'c' + c.id" (click)="irAEncuestador(c)">
+            <span class="item-texto">
+              <span class="item-titulo">{{ c.name }}</span>
+              <span class="item-meta">{{ zonasDe(c.zone_ids) }}@if (c.last_location; as l) { · {{ hora(l.at) }} }</span>
+            </span>
+            <span class="estado" [class.estado-ok]="c.last_location?.inside === true" [class.estado-fuera]="c.last_location?.inside === false">{{ estado(c) | translate }}</span>
+          </button>
+        }
+      </div>
+    }
+  } @else if (datos().zones.length > 0) {
+    <h2>{{ 'map_your_zones' | translate }}</h2>
+    <div class="tarjeta">
+      @for (z of datos().zones; track z.id) {
+        <button type="button" class="item item-boton" [class.item-marcado]="seleccion() === 'z' + z.id" (click)="irAZonas('z' + z.id, [z.id])">
+          <span class="item-texto">
+            <span class="item-titulo">{{ z.name }}</span>
+            <span class="item-meta">{{ z.form_title }}</span>
+          </span>
+        </button>
+      }
+    </div>
+  }
+</main>

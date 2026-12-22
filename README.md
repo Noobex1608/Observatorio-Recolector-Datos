@@ -430,5 +430,5 @@ El script deja el backend en Docker y abre dos terminales de desarrollo: una par
 - [`DataField_WEB/README.md`](./DataField_WEB/README.md) — Documentación completa del frontend web
 - [`DataField_WEB/backend/README.md`](./DataField_WEB/backend/README.md) — Backend: rutas, roles, Swagger
 - [`DataField_WEB/backend/DOCKER.md`](./DataField_WEB/backend/DOCKER.md) — Docker workflow detallado
-- [`DataField_MOVIL/kobo-mobile/MANUAL_DE_USO.md`](./DataField_MOVIL/kobo-mobile/MANUAL_DE_USO.md) — Manual de uso de la app móvil (para recolectores)
+- [`DataField_MOVIL/kobo-mobile/MANUAL_DE_USO.md`](./DataField_MOVIL/kobo-mobile/MANUAL_DE_USO.md) — Manual de uso de la app móvil (para encuestadores)
 - [`DataField_WEB/docs/ESTADO_PROYECTO_KOBO.md`](./DataField_WEB/docs/ESTADO_PROYECTO_KOBO.md) — Estado del proyecto

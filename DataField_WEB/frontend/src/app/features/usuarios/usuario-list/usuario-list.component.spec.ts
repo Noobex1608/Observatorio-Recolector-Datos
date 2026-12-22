@@ -60,7 +60,7 @@ describe('Solicitudes de acceso: tabla con selección y aprobación en lote', ()
     expect(component.selectedList().map((request) => request.id)).toEqual([2, 3]);
   });
 
-  it('el rol por defecto es Recolector y se puede asignar a toda la selección', () => {
+  it('el rol por defecto es Encuestador y se puede asignar a toda la selección', () => {
     const { component } = setup();
     expect(component.roleOf(1)).toBe('RECOLECTOR');
 

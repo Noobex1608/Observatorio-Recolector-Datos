@@ -82,6 +82,55 @@ class ProjectSupervisionController extends Controller
         ]);
     }
 
+    /**
+     * Mapa de la app móvil: zonas, supervisores y encuestadores con su última ubicación registrada.
+     * El líder ve todo el proyecto; el supervisor, solo las zonas que le dio el líder.
+     */
+    public function map(Request $request, string $projectId): JsonResponse
+    {
+        $project = $this->supervisedProject($request, $projectId);
+        $user = $request->user();
+        $formIds = $project->forms()->where('state', '!=', 'ARCHIVED')->pluck('id');
+        $allZones = ProjectZone::with(['assignedUsers:id,name', 'supervisor:id,name', 'form:id,title'])
+            ->whereIn('form_id', $formIds)->orderBy('created_at')->get();
+        $ownOnly = ! $user->canManageProjects() && ! $user->leadsProject($project->id);
+        $zones = $ownOnly ? $allZones->where('supervisor_id', $user->id)->values() : $allZones;
+        $collectors = $zones->flatMap->assignedUsers->unique('id')->sortBy('name')->values();
+
+        // La respuesta más reciente con ubicación de cada encuestador.
+        $latest = FormResponse::query()->selectRaw('distinct on (user_id) *')
+            ->whereIn('form_id', $formIds)->whereIn('user_id', $collectors->pluck('id'))
+            ->where(fn (Builder $q) => $q->whereNotNull('trace_started_at')
+                ->orWhereRaw("data->'_project_geofence'->>'latitud' is not null"))
+            ->orderBy('user_id')->orderByRaw('coalesce(trace_started_at, created_at) desc')
+            ->get()->keyBy('user_id');
+
+        return response()->json([
+            'zones' => $zones->map(fn (ProjectZone $zone) => [
+                'id' => $zone->id, 'name' => $zone->name, 'form_title' => $zone->form?->title,
+                'geofence_type' => $zone->geofence_type, 'target_lat' => $zone->target_lat,
+                'target_lng' => $zone->target_lng, 'radius_meters' => $zone->radius_meters,
+                'geometry_json' => $zone->geometry_json,
+                'supervisor' => $zone->supervisor?->only(['id', 'name']),
+            ]),
+            'supervisors' => $ownOnly ? [] : $project->supervisors()->orderBy('name')->get(['users.id', 'users.name'])
+                ->map(fn (User $supervisor) => [
+                    'id' => $supervisor->id, 'name' => $supervisor->name,
+                    'zone_ids' => $zones->where('supervisor_id', $supervisor->id)->pluck('id')->values(),
+                ]),
+            'collectors' => $collectors->map(function (User $collector) use ($zones, $allZones, $latest) {
+                $has = fn (ProjectZone $zone) => $zone->assignedUsers->contains('id', $collector->id);
+
+                return [
+                    'id' => $collector->id, 'name' => $collector->name,
+                    'zone_ids' => $zones->filter($has)->pluck('id')->values(),
+                    // Dentro o fuera se mide contra todas sus zonas del proyecto, también las de otro supervisor.
+                    'last_location' => $this->analyzer->lastLocation($latest->get($collector->id), $allZones->filter($has)),
+                ];
+            }),
+        ]);
+    }
+
     public function route(Request $request, string $projectId, string $userId): JsonResponse
     {
         $project = $this->supervisedProject($request, $projectId);

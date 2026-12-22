@@ -387,6 +387,8 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
       if (question.type !== 'SINGLE_CHOICE' || !Array.isArray(question.branch_rules)) {
         continue;
       }
+      let salidas = 0;
+      const destinos: string[] = [];
       for (const rule of question.branch_rules) {
         if (!rule || typeof rule !== 'object') {
           continue;
@@ -394,8 +396,16 @@ export class LlenarEncuestaComponent implements OnInit, OnDestroy {
         const action = typeof rule.action === 'string' ? rule.action : (rule.next_question_id ? 'GO_TO' : 'CONTINUE');
         const target = typeof rule.next_question_id === 'string' && rule.next_question_id !== '' ? rule.next_question_id : null;
         if (action === 'GO_TO' && target) {
-          targets[target] = true;
+          destinos.push(target);
+          salidas++;
+        } else if (action === 'END_FORM') {
+          salidas++;
         }
+      }
+      // Solo es un camino exclusivo si ninguna opción sigue con la pregunta siguiente; si alguna
+      // continúa, el destino es un punto común al que también se llega en orden (igual en FormFlowEngine).
+      if (salidas >= (Array.isArray(question.options) ? question.options.length : 0)) {
+        destinos.forEach(id => { targets[id] = true; });
       }
     }
     return targets;

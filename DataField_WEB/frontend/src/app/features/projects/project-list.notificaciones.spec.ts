@@ -103,4 +103,16 @@ describe('Proyectos: avisos con el sistema de notificaciones', () => {
     await declined.component.removeCollector({ id: 9, name: 'Ana' });
     expect(declined.notify.success).not.toHaveBeenCalled();
   });
+
+  it('la lista empieza plegada y cada proyecto se abre y se cierra con un clic', () => {
+    const { component } = setup(() => of([{ id: 'p1', name: 'Uno' }, { id: 'p2', name: 'Dos' }]));
+    component.selectedProject.set(null);
+    component.loadProjects();
+    expect(component.selectedProject()).toBeNull();
+    const open = vi.spyOn(component, 'selectProject').mockImplementation((p: unknown) => component.selectedProject.set(p));
+    component.toggleProject({ id: 'p2', name: 'Dos' });
+    expect(open).toHaveBeenCalledTimes(1);
+    component.toggleProject({ id: 'p2', name: 'Dos' });
+    expect(component.selectedProject()).toBeNull();
+  });
 });

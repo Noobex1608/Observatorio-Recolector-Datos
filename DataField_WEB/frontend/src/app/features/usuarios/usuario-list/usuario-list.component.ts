@@ -78,7 +78,7 @@ export class UsuarioListComponent implements OnInit {
   readonly accessRequests = signal<AccessRequest[]>([]);
   readonly pendingCount = signal(0);
   readonly requestStatus = signal<'PENDING' | 'REJECTED'>('PENDING');
-  /** Rol elegido por solicitud; sin elegir, Recolector. */
+  /** Rol elegido por solicitud; sin elegir, Encuestador. */
   readonly requestRoles = signal<Partial<Record<number, UserRole>>>({});
   readonly busyRequest = signal<number | null>(null);
   readonly bulkBusy = signal(false);
@@ -165,7 +165,7 @@ export class UsuarioListComponent implements OnInit {
     });
   }
 
-  /** Resumen de roles para el diálogo de confirmación: «3 Recolector, 1 Supervisor». */
+  /** Resumen de roles para el diálogo de confirmación: «3 Encuestador, 1 Supervisor». */
   private roleSummary(requests: AccessRequest[]): string {
     const counts = new Map<UserRole, number>();
     for (const request of requests) counts.set(this.roleOf(request.id), (counts.get(this.roleOf(request.id)) ?? 0) + 1);

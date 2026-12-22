@@ -45,7 +45,9 @@ class ProjectCollectorController extends Controller
      */
     public function index(Request $request, string $id): JsonResponse
     {
-        $project = $this->managedProject($request, $id);
+        // El supervisor lee el equipo para repartirlo en sus zonas; no lo administra.
+        $project = $request->user()->supervisesProject($id)
+            ? Project::findOrFail($id) : $this->managedProject($request, $id);
         $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
@@ -81,7 +83,7 @@ class ProjectCollectorController extends Controller
             ->wherePivot('is_active', true)->pluck('users.id')->map(fn ($userId) => (int) $userId)->values());
     }
 
-    /** Usuarios encuestadores activos del sistema que todavía no están en el equipo del proyecto. */
+    /** Usuarios encuestadores activos que todavía no están en el equipo: los 30 creados más recientemente o los que coinciden. */
     public function candidates(Request $request, string $id): JsonResponse
     {
         $project = $this->managedProject($request, $id);
@@ -92,7 +94,7 @@ class ProjectCollectorController extends Controller
             ->where('rol', User::ROLE_USER)->where('is_active', true)
             ->whereNotIn('id', $project->collectors()->select('users.id'))
             ->when($term !== '', fn ($q) => $this->whereMatches($q, $term, ''))
-            ->orderBy('name')->limit(30)
+            ->latest('id')->limit(30)
             ->get(['id', 'name', 'email', 'cedula']);
 
         return response()->json($users);

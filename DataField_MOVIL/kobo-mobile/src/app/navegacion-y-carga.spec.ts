@@ -11,6 +11,7 @@ import { InicioComponent } from './inicio/inicio.component';
 import { ListaEncuestasComponent } from './lista-encuestas/lista-encuestas.component';
 import { ListoParaEnviarComponent } from './listo-para-enviar/listo-para-enviar.component';
 import { LlenarEncuestaComponent } from './llenar-encuesta/llenar-encuesta.component';
+import { MapaComponent } from './mapa/mapa.component';
 import { LocationService } from './services/location.service';
 import { StorageService } from './storage.service';
 import { SyncService } from './sync.service';
@@ -351,6 +352,87 @@ describe('Pantallas de la app: carga inicial y navegación', () => {
       instance.draftId = 7;
       await instance.rechazarConsentimiento();
       expect(router.navigate).toHaveBeenCalledWith(['/lista']);
+    });
+
+    it('las opciones que continúan pasan por la pregunta que otras usan como destino', async () => {
+      const { instance } = llenar();
+      instance.ngOnInit();
+      await flush(10);
+      const cargo = { id: 'cargo', type: 'SINGLE_CHOICE', label: 'Cargo', order: 0, required: true, options: ['A', 'B', 'C'],
+        branch_rules: [{ option_index: 2, action: 'GO_TO', next_question_id: 'escala' }] };
+      const detalle = { id: 'detalle', type: 'TEXT', label: 'Detalle', order: 1, required: false };
+      const escala = { id: 'escala', type: 'TEXT', label: 'Escala', order: 2, required: false };
+      const fin = { id: 'fin', type: 'TEXT', label: 'Fin', order: 3, required: false };
+      instance.formulario = { ...form, step_by_step: true, questions: [cargo, detalle, escala, fin] };
+
+      const recorrido = (opcion: string) => {
+        instance.preguntaActualIndex = 0;
+        instance.respuestas['cargo'] = opcion;
+        const indices = [];
+        for (let i = 0; i < 3 && instance.preguntaActualIndex < 3; i++) { instance.avanzarPregunta(); indices.push(instance.preguntaActualIndex); }
+        return indices;
+      };
+      expect(recorrido('A')).toEqual([1, 2, 3]);
+      expect(recorrido('C')).toEqual([2, 3]);
+    });
+  });
+
+  describe('Mapa', () => {
+    const zona = { id: 'z1', name: 'Centro', geofence_type: 'radius', target_lat: -0.95, target_lng: -80.72, radius_meters: 500 };
+    const equipo = {
+      zones: [zona], supervisors: [{ id: 3, name: 'Sol', zone_ids: ['z1'] }],
+      collectors: [
+        { id: 1, name: '<b>Ana</b>', zone_ids: ['z1'], last_location: { lat: -0.95, lng: -80.72, accuracy: 8, at: '2026-12-21T15:00:00Z', inside: true } },
+        { id: 2, name: 'Beto', zone_ids: ['z1'], last_location: null },
+      ],
+    };
+
+    /** Con la plantilla real y Leaflet real: comprueba también lo que se dibuja. */
+    async function mapa(rol: string, api: Record<string, unknown> = {}) {
+      const router = { navigate: vi.fn().mockResolvedValue(true) };
+      const auth = { obtenerRol: () => rol, esModoDemo: () => false, obtenerUrlServidor: () => 'https://api.uleam.test', logout: vi.fn() };
+      TestBed.configureTestingModule({ providers: [
+        { provide: Router, useValue: router },
+        { provide: AuthService, useValue: auth },
+        { provide: ApiService, useValue: api },
+        { provide: DbService, useValue: fakeDb([{ id: 'f1', title: 'Hogares', project_zones: [zona] }, { id: 'f2', title: 'Sin zonas' }]) },
+      ] });
+      Element.prototype.scrollIntoView = vi.fn();
+      const fixture = TestBed.createComponent(MapaComponent);
+      fixture.detectChanges();
+      await vi.waitFor(() => { if (fixture.componentInstance.cargando() || !(fixture.componentInstance as any).capa) throw new Error('cargando'); });
+      fixture.detectChanges();
+      return { fixture, texto: fixture.nativeElement.textContent as string, instance: fixture.componentInstance as any, auth, router };
+    }
+
+    it('el encuestador ve sus zonas descargadas sin pedir nada al servidor', async () => {
+      const { instance, texto } = await mapa('RECOLECTOR');
+      expect(texto).toContain('Centro');
+      expect(texto).toContain('Hogares');
+      expect(instance.capasZona.size).toBe(1);
+    });
+
+    it('el líder ve supervisores y encuestadores, y los nombres no se interpretan como HTML', async () => {
+      const api = { fetchProjects: vi.fn(async () => [{ id: 'p1', name: 'Censo' }]), fetchProjectMap: vi.fn(async () => equipo) };
+      const { fixture, instance, texto } = await mapa('PROJECT', api);
+      expect(api.fetchProjectMap).toHaveBeenCalledWith('https://api.uleam.test', 'p1');
+      for (const parte of ['Sol', 'Dentro de su zona', 'Sin ubicación']) expect(texto).toContain(parte);
+      expect(fixture.nativeElement.querySelector('.leaflet-tooltip b')).toBeNull();
+
+      instance.irAEncuestador(equipo.collectors[0]);
+      expect(instance.mapa.getZoom()).toBe(17);
+      expect(instance.mapa.getCenter().lat).toBeCloseTo(-0.95, 3);
+      instance.irAEncuestador(equipo.collectors[1]);
+      expect(instance.seleccion()).toBe('c2');
+    });
+
+    it('sin conexión lo explica y con la sesión vencida vuelve al ingreso', async () => {
+      const sinRed = await mapa('SUPERVISOR', { fetchProjects: async () => { throw { status: 0 }; } });
+      expect(sinRed.texto).toContain('Necesitas conexión');
+      TestBed.resetTestingModule();
+      const vencida = await mapa('SUPERVISOR', { fetchProjects: async () => { throw { status: 401 }; } });
+      expect(vencida.auth.logout).toHaveBeenCalled();
+      expect(vencida.router.navigate).toHaveBeenCalledWith(['/login']);
     });
   });
 });

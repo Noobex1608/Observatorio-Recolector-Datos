@@ -114,6 +114,7 @@ class CreateUserUseCase
         $user->delegatedProjects()->detach();
         $user->supervisedProjects()->detach();
         $user->assignedZones()->detach();
+        \App\Models\ProjectZone::where('supervisor_id', $user->id)->update(['supervisor_id' => null]);
         DB::table('project_collectors')->where('user_id', $user->id)->delete();
         \App\Models\FormUserShare::where('user_id', $user->id)->delete();
         $user->tokens()->delete();

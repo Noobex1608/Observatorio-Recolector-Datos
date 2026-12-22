@@ -10,7 +10,7 @@ Permite crear formularios de encuestas, publicarlos, y que las respuestas se rec
 
 - Desde la **web**, por un administrador o líder de proyecto.
 - Desde un **enlace público** que cualquier persona abre en su navegador (sin necesidad de cuenta).
-- Desde la **app móvil**, usada por recolectores en campo, incluso **sin conexión a internet**.
+- Desde la **app móvil**, usada por encuestadores en campo, incluso **sin conexión a internet**.
 
 ---
 
@@ -25,7 +25,7 @@ Permite crear formularios de encuestas, publicarlos, y que las respuestas se rec
 | **Super administrador** | Control total: usuarios, proyectos, configuración y datos. |
 | **Administrador** | Gestiona proyectos, líderes y formularios. |
 | **Líder** *(antes "Project Leader")* | Gestiona formularios y permisos dentro de sus propios proyectos. |
-| **Recolector** *(antes "Usuario")* | Recolecta datos y edita solo con permiso explícito. |
+| **Encuestador** *(antes "Recolector")* | Recolecta datos y edita solo con permiso explícito. |
 
 ### 2.2 Flujo básico de uso
 
@@ -51,7 +51,7 @@ Solo los roles **Administrador** y **Super administrador** pueden entrar a la se
 
 **Enlace:** `https://barometromovil.netlify.app`
 
-Es una aplicación web progresiva (PWA) pensada para **recolectores en campo**, con la ventaja de que funciona **sin internet** una vez que los formularios se descargaron.
+Es una aplicación web progresiva (PWA) pensada para **encuestadores en campo**, con la ventaja de que funciona **sin internet** una vez que los formularios se descargaron.
 
 ### 3.1 Primer uso (requiere internet)
 

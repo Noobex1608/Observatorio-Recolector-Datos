@@ -166,4 +166,35 @@ class CollectorRouteSupervisionTest extends TestCase
         $this->assertTrue($survey['path'][0][4]);
         $this->assertSame('sin_trazado', $survey['alerts'][0]['code']);
     }
+
+    public function test_map_shows_the_last_location_and_limits_the_supervisor_to_their_zones(): void
+    {
+        $supervisor = User::factory()->create(['rol' => User::ROLE_SUPERVISOR]);
+        $this->project->supervisors()->attach($supervisor->id);
+        $this->zone->update(['supervisor_id' => $supervisor->id]);
+        $silent = User::factory()->create(['rol' => User::ROLE_USER, 'name' => 'Beto Sin Envíos']);
+        $north = ProjectZone::create(['project_id' => $this->project->id, 'form_id' => $this->form->id, 'name' => 'Norte',
+            'geofence_type' => 'radius', 'target_lat' => -0.5, 'target_lng' => -80.4, 'radius_meters' => 100]);
+        $north->assignedUsers()->attach($silent->id, ['role' => 'RECOLECTOR']);
+        $url = "/api/projects/{$this->project->id}/supervision/map";
+
+        // Se envía primero la más reciente: cuenta la hora de la encuesta, no la del envío.
+        $this->submit($this->trace(now()->subMinutes(20)->getTimestamp(), [[-0.95, -80.72], [-0.99, -80.72]], 300));
+        $this->submit($this->trace(now()->subMinutes(60)->getTimestamp(), [[-0.95, -80.72], [-0.9501, -80.72]], 300));
+
+        Sanctum::actingAs($this->leader);
+        $map = $this->getJson($url)->assertOk()->assertJsonCount(2, 'zones')
+            ->assertJsonPath('supervisors.0.zone_ids', [$this->zone->id])
+            ->assertJsonPath('collectors.0.name', 'Ana Campo')
+            ->assertJsonPath('collectors.0.last_location.inside', false)
+            ->assertJsonPath('collectors.1.last_location', null)->json();
+        $this->assertEquals(-0.99, $map['collectors'][0]['last_location']['lat']);
+
+        Sanctum::actingAs($supervisor);
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'zones')->assertJsonCount(1, 'collectors')
+            ->assertJsonPath('zones.0.name', 'Centro')->assertJsonPath('supervisors', []);
+
+        Sanctum::actingAs($this->collector);
+        $this->getJson($url)->assertForbidden();
+    }
 }

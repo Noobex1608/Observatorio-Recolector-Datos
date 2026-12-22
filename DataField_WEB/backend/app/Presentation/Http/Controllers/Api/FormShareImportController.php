@@ -27,7 +27,7 @@ class FormShareImportController extends Controller
 {
     private const HEADER = ['Correo electrónico', 'Nombres y apellidos', 'Cédula', 'Rol', 'Respuestas objetivo (opcional)'];
 
-    private const ROLE_LABELS = ['RECOLECTOR' => 'Recolector', 'PROJECT' => 'Project Manager'];
+    private const ROLE_LABELS = ['RECOLECTOR' => 'Encuestador', 'PROJECT' => 'Project Manager'];
 
     public function __construct(
         private readonly CollectorImport $importer,
@@ -127,12 +127,12 @@ class FormShareImportController extends Controller
                 $errors[] = __('Cédula: deben ser 10 dígitos.');
             }
             if ($role === null) {
-                $errors[] = __('Rol: escribe Recolector o Project Manager.');
+                $errors[] = __('Rol: escribe Encuestador o Project Manager.');
             }
             if ($target === false) {
                 $errors[] = __('Respuestas objetivo: escribe un número entero mayor que 0 o déjalo vacío.');
             } elseif ($target !== null && $role === 'PROJECT') {
-                $errors[] = __('Solo los recolectores pueden tener respuestas objetivo');
+                $errors[] = __('Solo los encuestadores pueden tener respuestas objetivo');
             }
             if (isset($seenEmails[$email])) {
                 $errors[] = __('Correo duplicado en el archivo.');
@@ -166,7 +166,7 @@ class FormShareImportController extends Controller
         return $preview;
     }
 
-    /** Vacío = Recolector. Acepta la etiqueta de la plantilla o el código, sin distinguir mayúsculas ni tildes. */
+    /** Vacío = Encuestador. Acepta la etiqueta de la plantilla o el código, sin distinguir mayúsculas ni tildes. */
     private function role(string $value): ?string
     {
         return match (CollectorImport::normalize($value)) {

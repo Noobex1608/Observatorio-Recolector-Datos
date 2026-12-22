@@ -1,0 +1,27 @@
+.lienzo {
+  height: min(50dvh, 420px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-item-hover);
+  isolation: isolate; /* las capas de Leaflet no tapan la cabecera */
+}
+
+.contenido h2 { margin: 4px 4px 0; font-size: 1rem; color: var(--text); }
+
+.proyecto { display: grid; gap: 4px; font-size: 0.85rem; color: var(--text-secondary); }
+
+.proyecto select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.estado { background: var(--bg-item-hover); color: var(--text-secondary); }
+.estado-ok { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+.estado-fuera { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }

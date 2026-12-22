@@ -25,6 +25,7 @@ class ProjectZone extends Model
         'geometry_json',
         'target_responses',
         'assigned_count',
+        'supervisor_id',
     ];
 
     /**
@@ -57,6 +58,11 @@ class ProjectZone extends Model
     public function technicalSheet()
     {
         return $this->belongsTo(ProjectTechnicalSheet::class, 'technical_sheet_id');
+    }
+
+    public function supervisor()
+    {
+        return $this->belongsTo(User::class, 'supervisor_id');
     }
 
     public function assignments()

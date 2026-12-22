@@ -34,8 +34,8 @@ Lo que un servicio genérico de formularios no ofrece:
 
 - **Flujo:** proyecto → ficha técnica validada → formularios (constructor) → zonas y encuestadores → publicar → recolección (PWA, web o enlace público) → supervisión → respuestas, gráficos y exportación (CSV/XLSX, PDF).
 - **Estados de formulario:** Borrador, Implementado (en código `DEPLOYED`) y Archivado.
-- **Roles globales:** Super administrador, Administrador, Líder de proyecto, Supervisor y Recolector. Dentro de un proyecto también hay delegados y supervisores asignados.
-- **Cuentas:** las internas (`@uleam.edu.ec`, `@live.uleam.edu.ec`, `@dn.uleam.edu.ec`) entran con Microsoft 365. Las externas entran con correo y contraseña creada desde una invitación. Los externos solo pueden ser recolectores o supervisores. El registro público está cerrado: el acceso lo aprueba un administrador.
+- **Roles globales:** Super administrador, Administrador, Líder de proyecto, Supervisor y Encuestador. Dentro de un proyecto también hay delegados y supervisores asignados.
+- **Cuentas:** las internas (`@uleam.edu.ec`, `@live.uleam.edu.ec`, `@dn.uleam.edu.ec`) entran con Microsoft 365. Las externas entran con correo y contraseña creada desde una invitación. Los externos solo pueden ser encuestadores o supervisores. El registro público está cerrado: el acceso lo aprueba un administrador.
 - **Ambiente de uso:** panel web en oficina, con pantallas de escritorio; PWA en celulares de gama variada, a pleno sol y con conectividad intermitente.
 - **Idioma de la interfaz:** español (el panel web también ofrece inglés).
 - **Infraestructura de DIIT (TI de ULEAM):** Entra ID, buzón de notificaciones y biblioteca de SharePoint. Los identificadores de producción los pone DIIT en su pipeline.
@@ -45,7 +45,7 @@ Lo que un servicio genérico de formularios no ofrece:
 - **Tipos de pregunta:** texto (con formatos de correo, cédula y teléfono de Ecuador), número, opción única y múltiple, Likert, ranking, calificación, fecha, hora, fecha y hora, GPS, multimedia (foto, audio, video), firma, código de barras, nota y cálculo; con saltos y preguntas condicionales.
 - **Video:** duración máxima configurable por pregunta (5 a 120 s). Tamaño máximo de 30 MB por archivo y 35 MB por respuesta.
 - **Mapa:** Leaflet con capas INEC y búsqueda de lugares sobre OpenStreetMap. Se debe respetar la política de uso de Nominatim: no autocompletar contra su API.
-- **Términos del producto:** proyecto, formulario, ficha técnica, zona, delimitación, encuestador/recolector, líder, delegado, supervisor, respuesta, borrador, implementar/publicar.
+- **Términos del producto:** proyecto, formulario, ficha técnica, zona, delimitación, encuestador, líder, delegado, supervisor, respuesta, borrador, implementar/publicar.
 - **Sin decidir:** dominio y alojamiento definitivos de producción (hoy Netlify y Render, en transición a la infraestructura de ULEAM).
 
 ## Brand Commitments
