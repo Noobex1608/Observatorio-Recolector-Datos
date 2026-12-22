@@ -31,7 +31,7 @@ class ProjectZoneController extends Controller
             return response()->json(['message' => __('No tienes permisos para ver las zonas de este proyecto')], 403);
         }
 
-        $zones = ProjectZone::with(['assignedUsers:id,name,email,rol'])
+        $zones = ProjectZone::with(['assignedUsers:id,name,email,rol', 'supervisor:id,name'])
             ->where('project_id', $project->id)
             ->when($request->query('form_id'), fn ($q, $formId) => $q->where('form_id', $formId))
             ->when(! $user->canManageProjects() && ! $user->leadsProject($project->id)
@@ -63,6 +63,7 @@ class ProjectZoneController extends Controller
 
         $zone = DB::transaction(function () use ($project, $form, $data, $user) {
             $this->assertActiveCollectors($project, $data['assigned_user_ids'] ?? []);
+            $this->assertProjectSupervisor($project, $data['supervisor_id'] ?? null);
             $assignedCount = isset($data['assigned_count'])
                 ? (int) $data['assigned_count']
                 : (! empty($data['assigned_user_ids']) ? count($data['assigned_user_ids']) : 0);
@@ -83,6 +84,7 @@ class ProjectZoneController extends Controller
                 'geometry_json' => $data['geometry_json'] ?? null,
                 'target_responses' => $data['target_responses'] ?? null,
                 'assigned_count' => $assignedCount,
+                'supervisor_id' => $data['supervisor_id'] ?? null,
             ]);
 
             $this->syncZoneCollectors($zone, $data['assigned_user_ids'] ?? []);
@@ -93,7 +95,7 @@ class ProjectZoneController extends Controller
             return $zone;
         });
 
-        $zone->load(['assignedUsers:id,name,email,rol']);
+        $zone->load(['assignedUsers:id,name,email,rol', 'supervisor:id,name']);
 
         return response()->json(new ProjectZoneResource($zone), 201);
     }
@@ -107,7 +109,7 @@ class ProjectZoneController extends Controller
             return response()->json(['message' => __('No tienes permisos para ver esta zona')], 403);
         }
 
-        $zone = ProjectZone::with(['assignedUsers:id,name,email,rol'])
+        $zone = ProjectZone::with(['assignedUsers:id,name,email,rol', 'supervisor:id,name'])
             ->where('project_id', $project->id)
             ->findOrFail($zoneId);
         abort_if(! $user->canManageProjects() && ! $user->leadsProject($project->id)
@@ -133,7 +135,11 @@ class ProjectZoneController extends Controller
             $this->assertActiveCollectors($project, $data['assigned_user_ids'] ?? [], $zone);
             abort_if(isset($data['form_id']) && $data['form_id'] !== $zone->form_id,
                 422, __('No se puede mover una zona a otro formulario'));
-            $before = $zone->only(['name', 'form_id', 'target_responses', 'assigned_count']);
+            $supervisorId = array_key_exists('supervisor_id', $data) ? $data['supervisor_id'] : $zone->supervisor_id;
+            if ((int) $supervisorId !== (int) $zone->supervisor_id) {
+                $this->assertProjectSupervisor($project, $supervisorId);
+            }
+            $before = $zone->only(['name', 'form_id', 'target_responses', 'assigned_count', 'supervisor_id']);
             $assignedCount = isset($data['assigned_count'])
                 ? (int) $data['assigned_count']
                 : (array_key_exists('assigned_user_ids', $data) ? count($data['assigned_user_ids'] ?? []) : $zone->assigned_count);
@@ -153,6 +159,7 @@ class ProjectZoneController extends Controller
                 'geometry_json' => $data['geometry_json'] ?? null,
                 'target_responses' => $data['target_responses'] ?? null,
                 'assigned_count' => $assignedCount,
+                'supervisor_id' => $supervisorId,
             ]);
 
             if (array_key_exists('assigned_user_ids', $data)) {
@@ -160,13 +167,13 @@ class ProjectZoneController extends Controller
             }
             AuditLogService::log($user, 'UPDATE_ZONE', 'zonas', 'Actualizó la zona :name.', [
                 'zone_id' => $zone->id, 'before' => $before,
-                'after' => $zone->only(['name', 'form_id', 'target_responses', 'assigned_count']),
+                'after' => $zone->only(['name', 'form_id', 'target_responses', 'assigned_count', 'supervisor_id']),
             ], params: ['name' => $zone->name]);
 
             return $zone;
         });
 
-        $zone->load(['assignedUsers:id,name,email,rol']);
+        $zone->load(['assignedUsers:id,name,email,rol', 'supervisor:id,name']);
 
         return response()->json(new ProjectZoneResource($zone));
     }
@@ -197,22 +204,26 @@ class ProjectZoneController extends Controller
         return response()->json(null, 204);
     }
 
+    /** El líder reparte en cualquier zona del proyecto; el supervisor, solo en las que el líder le dio. */
     public function bulkAssign(BulkAssignZonesRequest $request, string $projectId): JsonResponse
     {
         $project = Project::findOrFail($projectId);
         $user = $request->user();
+        $leads = $user->leadsProject($project->id);
 
-        if (! $user->leadsProject($project->id)) {
+        if (! $leads && ! $user->supervisesProject($project->id)) {
             return response()->json(['message' => __('No tienes permisos para asignar encuestadores')], 403);
         }
 
         $data = $request->validated();
-        DB::transaction(function () use ($project, $data, $user) {
+        DB::transaction(function () use ($project, $data, $user, $leads) {
             foreach (collect($data['assignments'])->sortBy('zone_id') as $item) {
                 $zone = ProjectZone::where('project_id', $project->id)
                     ->whereKey($item['zone_id'])->lockForUpdate()->first();
                 abort_unless($zone && $zone->form_id && Form::where('project_id', $project->id)->whereKey($zone->form_id)->exists(), 422,
                     __('La zona debe pertenecer a un formulario de este proyecto.'));
+                abort_unless($leads || (int) $zone->supervisor_id === (int) $user->id, 403,
+                    __('Solo puedes asignar encuestadores en las zonas que te dio el líder.'));
                 $this->assertActiveCollectors($project, $item['user_ids'], $zone);
                 abort_if($zone->assigned_count && count($item['user_ids']) > $zone->assigned_count,
                     422, __('La asignación supera la cuota de encuestadores de la zona.'));
@@ -223,7 +234,7 @@ class ProjectZoneController extends Controller
             }
         });
 
-        $zones = ProjectZone::with(['assignedUsers:id,name,email,rol'])
+        $zones = ProjectZone::with(['assignedUsers:id,name,email,rol', 'supervisor:id,name'])
             ->where('project_id', $project->id)
             ->get();
 
@@ -359,6 +370,12 @@ class ProjectZoneController extends Controller
             : [];
         abort_if(array_diff($ids, $members, $alreadyInZone) !== [], 422,
             __('Solo puedes asignar encuestadores registrados y activos en este proyecto. Agrégalos en la pestaña Encuestadores.'));
+    }
+
+    private function assertProjectSupervisor(Project $project, ?int $supervisorId): void
+    {
+        abort_if($supervisorId && ! $project->supervisors()->whereKey($supervisorId)->exists(), 422,
+            __('El supervisor de la zona debe ser uno de los supervisores del proyecto.'));
     }
 
     private function syncZoneCollectors(ProjectZone $zone, array $ids): void

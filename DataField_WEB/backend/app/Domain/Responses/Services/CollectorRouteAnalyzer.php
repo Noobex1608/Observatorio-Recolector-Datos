@@ -105,6 +105,26 @@ class CollectorRouteAnalyzer
         ];
     }
 
+    /**
+     * Último punto registrado en una encuesta y si cae en alguna de las zonas asignadas (null = no se puede saber).
+     *
+     * @param  Collection<int, ProjectZone>  $assignedZones
+     */
+    public function lastLocation(?FormResponse $response, Collection $assignedZones): ?array
+    {
+        $path = $response ? $this->survey($response, collect(), collect())['path'] : [];
+        if ($path === []) {
+            return null;
+        }
+        [$lat, $lng, $accuracy, $at, , $reliable] = end($path);
+
+        return [
+            'lat' => $lat, 'lng' => $lng, 'accuracy' => $accuracy, 'at' => $at,
+            'inside' => $assignedZones->isEmpty() || ! $reliable ? null
+                : $assignedZones->contains(fn (ProjectZone $zone) => $this->geofence->contains($zone, $lat, $lng)),
+        ];
+    }
+
     /** @param  list<array>  $surveys */
     public function day(array $surveys): array
     {

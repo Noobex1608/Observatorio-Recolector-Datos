@@ -29,6 +29,7 @@ class SaveProjectZoneRequest extends FormRequest
             'assigned_count' => 'nullable|integer|min:0',
             'assigned_user_ids' => 'nullable|array',
             'assigned_user_ids.*' => 'exists:users,id',
+            'supervisor_id' => 'nullable|integer',
         ];
     }
 }

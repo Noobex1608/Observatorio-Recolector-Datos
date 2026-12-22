@@ -89,4 +89,13 @@ class ProjectCollectorTeamTest extends TestCase
         $this->assertSame(3, $this->project->collectors()->wherePivot('is_active', true)->count());
         $this->assertCount(0, $this->getJson("{$url}/candidates?q=libre")->json());
     }
+
+    public function test_candidates_show_the_newest_accounts_first(): void
+    {
+        User::factory()->count(31)->sequence(fn ($s) => ['name' => sprintf('Antiguo %02d', $s->index)])->create(['rol' => User::ROLE_USER]);
+        $new = User::factory()->create(['rol' => User::ROLE_USER, 'name' => 'Zoe Recién Creada']);
+
+        $this->getJson("/api/projects/{$this->project->id}/collectors/candidates")->assertOk()
+            ->assertJsonCount(30)->assertJsonPath('0.id', $new->id);
+    }
 }

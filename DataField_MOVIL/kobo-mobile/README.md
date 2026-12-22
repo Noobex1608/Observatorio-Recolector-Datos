@@ -10,7 +10,7 @@ Este archivo queda como acceso rapido a la documentacion de la app.
 ## Si buscas empezar
 
 1. Abre la guia de la app para ver stack, estructura y desarrollo.
-2. Usa el manual de uso para el flujo operativo como recolector.
+2. Usa el manual de uso para el flujo operativo como encuestador.
 
 ## Trabajo sin conexión
 

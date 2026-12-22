@@ -9,6 +9,7 @@ import { AjustesComponent } from './ajustes/ajustes.component';
 import { PerfilComponent } from './perfil/perfil.component';
 import { BorradoresComponent } from './borradores/borradores.component';
 import { EnviadosComponent } from './enviados/enviados.component';
+import { MapaComponent } from './mapa/mapa.component';
 import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
@@ -21,6 +22,7 @@ export const routes: Routes = [
   { path: 'llenar/:id', component: LlenarEncuestaComponent, canActivate: [authGuard] },
   { path: 'borradores', component: BorradoresComponent, canActivate: [authGuard] },
   { path: 'enviados', component: EnviadosComponent, canActivate: [authGuard] },
+  { path: 'mapa', component: MapaComponent, canActivate: [authGuard] },
   { path: 'ajustes', component: AjustesComponent, canActivate: [authGuard] },
   { path: 'perfil', component: PerfilComponent, canActivate: [authGuard] }
 ];

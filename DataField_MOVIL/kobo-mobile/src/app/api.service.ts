@@ -57,6 +57,28 @@ export interface BackendForm {
   respondent_copy?: boolean;
 }
 
+export interface ProjectSummary {
+  id: string;
+  name: string;
+}
+
+export type MapZone = Pick<BackendProjectZone, 'id' | 'name' | 'geofence_type' | 'target_lat' | 'target_lng' | 'radius_meters' | 'geometry_json'>
+  & { form_title?: string };
+
+export interface MapCollector {
+  id: number;
+  name: string;
+  zone_ids: string[];
+  /** Último punto registrado en una encuesta; `inside` null = sin zona o lectura poco precisa. */
+  last_location: { lat: number; lng: number; accuracy: number | null; at: string; inside: boolean | null } | null;
+}
+
+export interface ProjectMap {
+  zones: MapZone[];
+  supervisors: { id: number; name: string; zone_ids: string[] }[];
+  collectors: MapCollector[];
+}
+
 export interface BackendFormMetadata {
   id: string;
   title: string;
@@ -166,6 +188,16 @@ export class ApiService {
     return lastValueFrom(
       this.http.get<BackendFormMetadata[]>(url, { headers: this.getAuthHeaders(servidor) })
     );
+  }
+
+  /** Proyectos que lidera o supervisa quien inició sesión. */
+  fetchProjects(servidor: string): Promise<ProjectSummary[]> {
+    return lastValueFrom(this.http.get<ProjectSummary[]>(this.buildUrl(servidor, 'projects'), { headers: this.getAuthHeaders(servidor) }));
+  }
+
+  fetchProjectMap(servidor: string, projectId: string): Promise<ProjectMap> {
+    return lastValueFrom(this.http.get<ProjectMap>(
+      this.buildUrl(servidor, `projects/${projectId}/supervision/map`), { headers: this.getAuthHeaders(servidor) }));
   }
 
   fetchFormById(servidor: string, formId: string): Promise<BackendForm> {

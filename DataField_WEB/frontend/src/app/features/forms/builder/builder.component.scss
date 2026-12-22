@@ -225,26 +225,11 @@ textarea {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.35rem;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   background: var(--card-bg);
-  padding: 0.75rem;
-}
-
-.ribbon-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  h2,
-  p {
-    margin: 0;
-  }
-
-  p {
-    color: var(--text-tertiary);
-  }
+  padding: 0.4rem 0.6rem;
 }
 
 .add-question-menu {
@@ -263,11 +248,11 @@ textarea {
   position: absolute;
   top: calc(100% + 0.55rem);
   right: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 0.35rem;
-  width: min(340px, calc(100vw - 2rem));
-  max-height: 330px;
+  width: 100%;
+  max-height: min(60vh, 520px);
   overflow-y: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -299,14 +284,14 @@ textarea {
 
 .question-menu-item {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 24px minmax(0, 1fr);
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
   width: 100%;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-primary);
-  padding: 0.65rem;
+  padding: 0.4rem;
   text-align: left;
 
   .material-icons {
@@ -324,6 +309,7 @@ textarea {
 }
 
 .question-menu-group {
+  grid-column: 1 / -1;
   margin: 0.4rem 0 0;
   padding: 0.5rem 0.65rem 0.15rem;
   border-top: 1px solid var(--border-color);
@@ -349,11 +335,6 @@ textarea {
   border-radius: var(--radius-lg);
   color: var(--text-tertiary);
   text-align: center;
-}
-
-.section-actions {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .section-card {
@@ -1373,7 +1354,6 @@ textarea {
 
   .builder-topbar,
   .topbar-actions,
-  .ribbon-summary,
   .question-card-header {
     align-items: stretch;
     flex-direction: column;

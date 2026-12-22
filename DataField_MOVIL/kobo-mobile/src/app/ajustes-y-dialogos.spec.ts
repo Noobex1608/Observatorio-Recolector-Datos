@@ -176,7 +176,7 @@ describe('Ajustes y borradores usan el diálogo propio', () => {
     const { component } = ajustes({});
     expect(component.nombre).toBe('Ana Pérez');
     expect(component.email).toBe('ana@gmail.com');
-    expect(component.rol).toBe('Recolector');
+    expect(component.rol).toBe('Encuestador');
     expect(component.servidor).toBe('viejo.uleam.test');
   });
 

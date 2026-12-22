@@ -244,6 +244,27 @@ export class FormDashboardViewModel {
     }
   }
 
+  /** Archivado sin respuestas → borrador editable (con respuestas, el servidor pide clonarlo). */
+  async returnToDraft(form: Form): Promise<void> {
+    const confirmed = await this.notify.confirm({
+      title: this.translate.instant('forms.dashboard.actions.returnToDraft'),
+      message: this.translate.instant('forms.dashboard.returnToDraftWarning', { title: form.title }),
+      confirmText: this.translate.instant('forms.dashboard.actions.returnToDraft'),
+    });
+    if (!confirmed) return;
+
+    this.actionLoading.set(form.id);
+    try {
+      await firstValueFrom(this.formService.returnToDraft(form.id));
+      this.activeTab.set('DRAFT');
+      await this.loadForms();
+    } catch (error: any) {
+      this.errorMessage.set(error?.error?.message || this.translate.instant('forms.dashboard.errors.returnToDraft'));
+    } finally {
+      this.actionLoading.set(null);
+    }
+  }
+
   async deleteForm(form: Form): Promise<void> {
     const confirmed = await this.notify.confirm({
       title: this.translate.instant('forms.dashboard.deleteTitle'),

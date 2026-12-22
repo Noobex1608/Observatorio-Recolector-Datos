@@ -219,7 +219,7 @@
       "superAdmin": "Super administrador",
       "admin": "Administrador",
       "project": "Project Manager",
-      "recolector": "Recolector"
+      "recolector": "Encuestador"
     },
     "messages": {
       "updateSuccess": "Perfil actualizado correctamente",
@@ -322,7 +322,7 @@
         "statusLabel": "Estado de las solicitudes",
         "pending": "Pendientes",
         "rejected": "Rechazadas",
-        "help": "Entraron con su cuenta de Microsoft de ULEAM. Revisa el rol de cada persona (por defecto, Recolector) y aprueba una por una, las seleccionadas o todas.",
+        "help": "Entraron con su cuenta de Microsoft de ULEAM. Revisa el rol de cada persona (por defecto, Encuestador) y aprueba una por una, las seleccionadas o todas.",
         "searchLabel": "Buscar solicitudes",
         "searchPlaceholder": "Buscar por nombre o correo",
         "bulkLabel": "Acciones con varias solicitudes",
@@ -369,7 +369,7 @@
         "sending": "Enviando…",
         "resend": "Reenviar invitación",
         "passwordHint": "Si la cambias, el usuario deberá crear una nueva al ingresar.",
-        "externalRoles": "Un usuario externo solo puede ser recolector o supervisor.",
+        "externalRoles": "Un usuario externo solo puede ser encuestador o supervisor.",
         "resendFailed": "No se pudo reenviar la invitación."
       },
       "msg": {
@@ -407,12 +407,13 @@
       "projectFilter": "Filtrar por proyecto",
       "noProject": "Sin proyecto",
       "noOwner": "Sin creador",
+      "returnToDraftWarning": "«{{title}}» dejará de estar archivado y podrá editar sus preguntas. Solo es posible si no tiene respuestas. Antes, confirme que ningún encuestador tenga encuestas de este formulario sin enviar en su teléfono: podrían rechazarse si cambia las preguntas.",
       "deletePermanentWarning": "Vas a eliminar permanentemente \"{{title}}\". Se borrara el formulario junto con sus preguntas, datos y respuestas. Esta accion no se puede deshacer.",
       "updatedAt": "Actualizado: {{date}}",
       "publicLinkTitle": "Enlace de recoleccion",
       "publicLinkSubtitle": "Usa este enlace en la app movil o navegador para recolectar respuestas.",
       "shareTitle": "Compartir formulario",
-      "shareSubtitle": "Asigna permisos a un usuario recolector registrado",
+      "shareSubtitle": "Asigna permisos a un usuario encuestador registrado",
       "shareEmailPlaceholder": "Correo del usuario",
       "sharedUsers": "Usuarios con acceso",
       "removeAccess": "Quitar acceso",
@@ -446,11 +447,12 @@
       "actions": {
         "edit": "Editar",
         "more": "Mas opciones",
+        "returnToDraft": "Volver a borrador",
         "viewLink": "Ver enlace"
       },
       "roles": {
         "PROJECT": "Project Manager",
-        "RECOLECTOR": "Recolector"
+        "RECOLECTOR": "Encuestador"
       },
       "errors": {
         "load": "Error al cargar formularios",
@@ -461,6 +463,7 @@
         "shareEmail": "Ingresa un correo valido",
         "share": "Error al compartir formulario",
         "updateShare": "Error al actualizar el objetivo",
+        "returnToDraft": "Error al volver el formulario a borrador",
         "removeShare": "Error al eliminar acceso"
       },
       "clearSearch": "Limpiar búsqueda",
@@ -725,7 +728,7 @@
           "searching": "Buscando usuario...",
           "notFound": "No se encontró usuario con ese correo.",
           "role": "Rol",
-          "collector": "Recolector",
+          "collector": "Encuestador",
           "projectManager": "Project Manager",
           "target": "Respuestas objetivo",
           "targetPlaceholder": "Ej: 10",
@@ -936,7 +939,7 @@
           "label": "Filtrar resultados",
           "from": "Desde",
           "to": "Hasta",
-          "collector": "Recolector",
+          "collector": "Encuestador",
           "all": "Todos",
           "applying": "Aplicando filtros…",
           "clear": "Quitar filtros",
@@ -948,7 +951,7 @@
           "label": "Resumen del formulario",
           "filtered": "Respuestas filtradas",
           "responses": "Respuestas",
-          "activeCollectors": "Recolectores con respuestas",
+          "activeCollectors": "Encuestadores con respuestas",
           "lastResponse": "Última respuesta",
           "questions": "Preguntas",
           "ofTotal": "de {{total}}",
@@ -974,13 +977,13 @@
             "outsideAssigned": "Fuera de la zona asignada",
             "outsideAssignedAt": "Fuera de la zona asignada, a {{distance}}",
             "outsideAll": "Fuera de todas las zonas del proyecto",
-            "duplicatePlace": "Mismo lugar (a {{distance}} m), {{minutes}} min después de otro envío del mismo recolector",
-            "duplicateAnswers": "Mismas respuestas, {{minutes}} min después de otro envío del mismo recolector"
+            "duplicatePlace": "Mismo lugar (a {{distance}} m), {{minutes}} min después de otro envío del mismo encuestador",
+            "duplicateAnswers": "Mismas respuestas, {{minutes}} min después de otro envío del mismo encuestador"
           }
         },
         "viewResponse": "Ver respuesta",
         "collectors": {
-          "title": "Respuestas por recolector",
+          "title": "Respuestas por encuestador",
           "unfiltered": "Avance total del formulario; no cambia con los filtros.",
           "withTargets": "Avance de cada persona frente a su meta asignada.",
           "relative": "La barra compara a cada persona con quien lleva más respuestas.",
@@ -1265,7 +1268,7 @@
     "roles": {
       "LEADER": "Líder de proyecto",
       "PROJECT": "Project Manager",
-      "RECOLECTOR": "Recolector",
+      "RECOLECTOR": "Encuestador",
       "DELEGADO": "Delegado",
       "SUPERVISOR": "Supervisor"
     },
@@ -1355,6 +1358,7 @@
     "page": {
       "eyebrow": "Gestión de proyectos",
       "newProject": "Nuevo proyecto",
+      "existing": "Proyectos existentes ({{count}})",
       "editProject": "Editar proyecto",
       "newProjectIntro": "Un proyecto agrupa los formularios, las zonas y el equipo de un levantamiento.",
       "closeNoSave": "Cerrar sin guardar cambios",
@@ -1395,6 +1399,7 @@
         "downloadCredentials": "Descargar credenciales CSV",
         "addExisting": "Agregar usuarios existentes",
         "addExistingTitle": "Agregar encuestadores que ya tienen cuenta",
+        "addExistingHint": "Se muestran los 30 más recientes con rol Encuestador; busque para encontrar a los demás. Los supervisores se asignan en «Editar proyecto».",
         "searchCandidates": "Buscar por nombre, correo o cédula...",
         "searchCandidatesLabel": "Buscar usuarios existentes",
         "noId": "sin cédula",
@@ -1446,8 +1451,14 @@
         "selectAll": "Seleccionar Todos",
         "clear": "Limpiar",
         "searchEnumerator": "Buscar encuestador por nombre, correo o rol...",
-        "searchEnumeratorPlaceholder": "Ej. Steven, recolector...",
-        "noActive": "Este proyecto aún no tiene encuestadores activos. Impórtalos desde la pestaña Encuestadores.",
+        "searchEnumeratorPlaceholder": "Ej. Steven, encuestador...",
+        "noActive": "Este proyecto aún no tiene encuestadores activos. Puede guardar la zona sin ellos y asignarlos después; se agregan en la pestaña «Formularios y Miembros».",
+        "supervisor": "Supervisor de la zona (opcional)",
+        "noSupervisor": "Sin supervisor",
+        "supervisorHint": "Podrá repartir los encuestadores de esta zona.",
+        "supervisorEmpty": "Agregue supervisores en «Editar proyecto».",
+        "supervisorValue": "Supervisor: {{name}}",
+        "assignCollectors": "Asignar encuestadores",
         "noSearchResults": "No se encontraron encuestadores con la búsqueda realizada.",
         "mapTitle": "Delimitación Espacial en Mapa",
         "defaultDescription": "Zona delimitada",
@@ -1676,8 +1687,8 @@
       "ADMIN": "Administrador",
       "PROJECT": "Líder de proyecto",
       "SUPERVISOR": "Supervisor",
-      "USER": "Recolector",
-      "RECOLECTOR": "Recolector"
+      "USER": "Encuestador",
+      "RECOLECTOR": "Encuestador"
     },
     "days": {
       "today": "Hoy",
@@ -1739,7 +1750,7 @@
     "ADMIN": "Administrador",
     "PROJECT": "Líder de proyecto",
     "SUPERVISOR": "Supervisor",
-    "RECOLECTOR": "Recolector",
+    "RECOLECTOR": "Encuestador",
     "SUPERVISOR_FIELD": "Supervisor de campo"
   },
   "supervision": {
@@ -1929,7 +1940,7 @@
     "questions": "{{count}} preguntas",
     "consentRequired": "Requerido y validado",
     "consentNotRequired": "No requerido",
-    "section1": "1. AVANCE Y CUMPLIMIENTO POR RECOLECTOR / ENCARGADO",
+    "section1": "1. AVANCE Y CUMPLIMIENTO POR ENCUESTADOR / ENCARGADO",
     "userN": "Usuario #{{n}}",
     "cols": {
       "member": "Encuestador / miembro",

@@ -344,7 +344,7 @@ describe('Constructor de formularios: vista y acciones', () => {
     component.openShareModal();
     expect(forms.getShares).toHaveBeenCalled();
     component.setShareRole('PROJECT');
-    expect(component.roleLabel('RECOLECTOR')).toBe('Recolector');
+    expect(component.roleLabel('RECOLECTOR')).toBe('Encuestador');
     expect(component.roleLabel(null)).toBe('');
     await component.removeShare('s1');
     expect(forms.deleteShare).toHaveBeenCalledWith('f1', 's1');

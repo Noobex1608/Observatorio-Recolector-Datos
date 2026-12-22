@@ -17,7 +17,7 @@
           <span class="avatar avatar-sm" aria-hidden="true">{{ inicialUsuario }}</span>
           <span class="menu-cuenta-texto">
             <strong>{{ nombreUsuario }}</strong>
-            <span>Encuestador de campo</span>
+            <span>{{ rol }}</span>
           </span>
         </div>
         <button type="button" role="menuitem" class="menu-item" (click)="cerrarMenuPerfil(); irPerfil()">
@@ -127,6 +127,22 @@
         <span class="cuenta" [class.cuenta-cero]="cantidadEnviados === 0">{{ cantidadEnviados }}</span>
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
       </button>
+    </div>
+  </section>
+
+  <section class="grupo" aria-labelledby="grupo-campo">
+    <h2 id="grupo-campo">{{ 'fieldwork' | translate }}</h2>
+    <div class="tarjeta">
+      <a class="fila" routerLink="/mapa">
+        <span class="fila-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 4L3 7v13l6-3 6 3 6-3V4l-6 3-6-3zM9 4v13M15 7v13" /></svg>
+        </span>
+        <span class="fila-texto">
+          <span class="fila-titulo">{{ 'map_see' | translate }}</span>
+          <span class="fila-detalle">{{ ayudaMapa | translate }}</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </a>
     </div>
   </section>
 

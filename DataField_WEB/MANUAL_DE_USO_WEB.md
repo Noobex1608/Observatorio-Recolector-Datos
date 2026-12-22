@@ -15,7 +15,7 @@ Plataforma de formularios dinámicos y recolección de datos para ULEAM — pane
 | **SUPER_ADMIN** | Super administrador | Web | Crea usuarios, gestiona todo |
 | **ADMIN** | Administrador | Web | Crea proyectos, gestiona formularios |
 | **PROJECT** | Líder | Web | Gestiona formularios de sus proyectos |
-| **RECOLECTOR** | Recolector | Web y Móvil | Recolecta datos y completa formularios |
+| **RECOLECTOR** | Encuestador | Web y Móvil | Recolecta datos y completa formularios |
 
 ---
 
@@ -46,6 +46,10 @@ Los formularios se organizan dentro de **proyectos**.
 3. Ingresa nombre, descripción y asigna líderes
 4. Guarda
 
+Los proyectos existentes aparecen en una lista: haz clic en uno para desplegar sus opciones y otro clic para cerrarlo.
+
+**Zonas y supervisores**: en **Delimitación Multizona**, el líder crea las zonas y puede elegir el supervisor de cada una (los supervisores se agregan antes en **Editar proyecto**). Las zonas se pueden guardar sin encuestadores. El supervisor entra a la misma pestaña y usa **Asignar encuestadores** en las zonas que le dio el líder.
+
 ---
 
 ## 5. Formularios
@@ -64,12 +68,14 @@ Los formularios se organizan dentro de **proyectos**.
 
 **Implementar formulario**: Una vez listo, cambia su estado a **Implementado** para que quede disponible para recolectar respuestas (por enlace público o vía app móvil).
 
+**Editar un formulario archivado**: en la pestaña **Archivado**, abre el menú **⋮** y elige **Volver a borrador**. Solo es posible si no tiene respuestas; si las tiene, usa **Clonar**.
+
 **Compartir formulario** (PROJECT o ADMIN):
 1. Abre el formulario
 2. En la sección **Compartir**, ingresa el correo del usuario
 3. Selecciona el rol:
    - **Líder (PROJECT)** — puede editar el formulario
-   - **Recolector (RECOLECTOR)** — solo puede recolectar respuestas
+   - **Encuestador (RECOLECTOR)** — solo puede recolectar respuestas
 4. Asigna **respuestas objetivo** (opcional)
 5. Confirma
 
@@ -104,8 +110,8 @@ En **Configuración** puedes:
 SUPER_ADMIN/ADMIN crea proyecto
   → ADMIN/Líder crea formularios dentro del proyecto
     → ADMIN/Líder implementa el formulario
-      → ADMIN/Líder comparte con Recolectores
-        → Recolector recolecta datos (desde app móvil o enlace público)
+      → ADMIN/Líder comparte con Encuestadores
+        → Encuestador recolecta datos (desde app móvil o enlace público)
           → ADMIN/Líder revisa resultados en el dashboard web
 ```
 

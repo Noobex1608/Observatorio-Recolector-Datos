@@ -147,4 +147,32 @@ class FormWorkflowApiTest extends TestCase
             'data' => [$question => 'Bien', '_consentimiento_aceptado' => true],
         ])->assertCreated();
     }
+
+    public function test_archived_form_returns_to_draft_only_without_responses(): void
+    {
+        $leader = User::factory()->create(['rol' => User::ROLE_PROJECT]);
+        $project = Project::create(['name' => 'Borradores', 'created_by' => $leader->id]);
+        $project->leaders()->attach($leader->id);
+        $form = Form::create(['title' => 'Piloto', 'user_id' => $leader->id, 'project_id' => $project->id,
+            'state' => 'DEPLOYED', 'instrument_locked' => true, 'link_uuid' => (string) \Illuminate\Support\Str::uuid()]);
+        $project->technicalSheet()->create(['description' => 'Ficha', 'start_date' => today()->toDateString(),
+            'end_date' => today()->addMonth()->toDateString(), 'status' => 'VALIDATED']);
+        $url = "/api/forms/{$form->id}/draft";
+
+        Sanctum::actingAs(User::factory()->create(['rol' => User::ROLE_PROJECT]));
+        $this->postJson($url)->assertForbidden();
+
+        Sanctum::actingAs($leader);
+        $this->postJson($url)->assertStatus(422);
+        $form->update(['state' => 'ARCHIVED']);
+        $this->postJson($url)->assertOk()->assertJsonPath('state', 'DRAFT')->assertJsonPath('instrument_locked', false);
+        $this->postJson("/api/forms/{$form->id}/questions", ['type' => 'TEXT', 'label' => 'Nueva', 'required' => false])->assertCreated();
+
+        // Una respuesta anulada también impide volver: depende de las preguntas con las que se llenó.
+        $form->refresh()->update(['state' => 'ARCHIVED', 'instrument_locked' => true]);
+        \App\Models\FormResponse::create(['form_id' => $form->id, 'data' => ['x' => 1]])->delete();
+        $this->postJson($url)->assertStatus(422)
+            ->assertJsonPath('message', 'El formulario ya tiene respuestas. Clónelo para cambiar sus preguntas y conservar el historial.');
+        $this->assertSame('ARCHIVED', $form->fresh()->state);
+    }
 }

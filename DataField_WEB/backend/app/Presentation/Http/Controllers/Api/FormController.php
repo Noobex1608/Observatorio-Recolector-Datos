@@ -209,7 +209,7 @@ class FormController extends Controller
         $user = $request->user();
 
         if ($user->isUser()) {
-            return response()->json(['message' => __('Los usuarios recolectores no pueden crear formularios')], 403);
+            return response()->json(['message' => __('Los usuarios encuestadores no pueden crear formularios')], 403);
         }
 
         if (! $user->isSuperAdmin() && ! $user->isAdmin() && ! $user->leadsProject($projectId)
@@ -492,6 +492,28 @@ class FormController extends Controller
         return response()->json($form);
     }
 
+    #[OA\Post(path: '/forms/{id}/draft', summary: 'Volver a borrador un formulario archivado sin respuestas', security: [['sanctum' => []]], tags: ['Forms'])]
+    public function returnToDraft(Request $request, string $id): JsonResponse
+    {
+        $this->findLifecycleManageableForm($id, $request->user());
+
+        $form = DB::transaction(function () use ($id) {
+            $form = Form::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_if($form->state !== 'ARCHIVED', 422, __('Solo se puede volver a borrador un formulario archivado'));
+            // Incluye las anuladas: se pueden restaurar y dependen de las preguntas actuales.
+            abort_if(FormResponse::withTrashed()->where('form_id', $form->id)->exists(), 422,
+                __('El formulario ya tiene respuestas. Clónelo para cambiar sus preguntas y conservar el historial.'));
+            $form->update(['state' => 'DRAFT', 'instrument_locked' => false]);
+
+            return $form;
+        });
+
+        \App\Services\AuditLogService::logFormAction($request->user(), $form, 'RETURN_TO_DRAFT');
+        $this->enqueueFormSchemaSync->enqueue($form->fresh(['questions' => fn ($q) => $q->orderBy('order')]));
+
+        return response()->json($form);
+    }
+
     #[OA\Get(path: '/forms/{id}/questions', summary: 'Listar preguntas', security: [['sanctum' => []]], tags: ['Forms'])]
     public function getQuestions(Request $request, string $id): JsonResponse
     {
@@ -660,7 +682,7 @@ class FormController extends Controller
         return response()->json($shares);
     }
 
-    #[OA\Post(path: '/forms/{id}/shares', summary: 'Asignar usuario como editor o recolector', security: [['sanctum' => []]], tags: ['Forms'])]
+    #[OA\Post(path: '/forms/{id}/shares', summary: 'Asignar usuario como editor o encuestador', security: [['sanctum' => []]], tags: ['Forms'])]
     public function storeShare(Request $request, string $id): JsonResponse
     {
         $form = $this->findShareManageableForm($id, $request->user());
@@ -701,7 +723,7 @@ class FormController extends Controller
         }
 
         if (! $user->isUser()) {
-            return response()->json(['message' => __('Solo usuarios recolectores pueden recibir permisos por formulario')], 422);
+            return response()->json(['message' => __('Solo usuarios encuestadores pueden recibir permisos por formulario')], 422);
         }
 
         if ($form->project && $importer->membership($form->project, $user->id) === false) {
@@ -766,7 +788,7 @@ class FormController extends Controller
 
         $share = FormUserShare::where('form_id', $form->id)->findOrFail($share_id);
         if ($share->role !== 'RECOLECTOR') {
-            return response()->json(['message' => __('Solo los recolectores pueden tener respuestas objetivo')], 422);
+            return response()->json(['message' => __('Solo los encuestadores pueden tener respuestas objetivo')], 422);
         }
 
         DB::transaction(function () use ($share, $request, $form) {

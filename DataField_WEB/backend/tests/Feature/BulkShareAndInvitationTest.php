@@ -84,7 +84,7 @@ class BulkShareAndInvitationTest extends TestCase
         $this->assertSame('list', $sheet->getCell('D2')->getDataValidation()->getType());
 
         // La misma plantilla, rellenada, se importa sin cambios.
-        $sheet->fromArray(['plantilla@gmail.com', 'Desde Plantilla', '1312345678', 'Recolector', 5], null, 'A2');
+        $sheet->fromArray(['plantilla@gmail.com', 'Desde Plantilla', '1312345678', 'Encuestador', 5], null, 'A2');
         (new Xls($sheet->getParent()))->save($path);
         $this->post($this->sharesUrl('/import'), ['file' => new UploadedFile($path, 'plantilla.xls', null, null, true), 'preview' => '1'])
             ->assertOk()->assertJsonPath('valid', true)->assertJsonPath('rows.0.target_responses', 5);
@@ -94,7 +94,7 @@ class BulkShareAndInvitationTest extends TestCase
     {
         User::factory()->create(['email' => 'admin@uleam.edu.ec', 'rol' => User::ROLE_ADMIN]);
         $file = $this->excel(self::SHARE_HEADER, [
-            ['nueva@gmail.com', 'Ana Pérez', '1312345678', 'Recolector', ''],
+            ['nueva@gmail.com', 'Ana Pérez', '1312345678', 'Encuestador', ''],
             ['', 'Sin correo', '1312345679', '', ''],
             ['otra@gmail.com', 'Luis Mora', '123', 'Jefe', '0'],
             ['admin@uleam.edu.ec', '', '', 'Project Manager', '5'],
@@ -108,9 +108,9 @@ class BulkShareAndInvitationTest extends TestCase
         $this->assertSame('nuevo', $rows[0]['status']);
         $this->assertContains('Correo electrónico inválido.', $rows[1]['errors']);
         $this->assertContains('Cédula: deben ser 10 dígitos.', $rows[2]['errors']);
-        $this->assertContains('Rol: escribe Recolector o Project Manager.', $rows[2]['errors']);
+        $this->assertContains('Rol: escribe Encuestador o Project Manager.', $rows[2]['errors']);
         $this->assertContains('Respuestas objetivo: escribe un número entero mayor que 0 o déjalo vacío.', $rows[2]['errors']);
-        $this->assertContains('Solo los recolectores pueden tener respuestas objetivo', $rows[3]['errors']);
+        $this->assertContains('Solo los encuestadores pueden tener respuestas objetivo', $rows[3]['errors']);
         $this->assertContains('Correo o cédula ya pertenece a otra cuenta.', $rows[3]['errors']);
 
         $this->post($this->sharesUrl('/import'), ['file' => $file])->assertStatus(422);

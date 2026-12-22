@@ -423,3 +423,30 @@ describe('Copia de las respuestas al encuestado', () => {
     expect((submitResponse.mock.calls[0] as unknown[])[3]).toBeNull();
   });
 });
+
+describe('Saltos por respuesta', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it('las opciones que continúan pasan por la pregunta que otras usan como destino', () => {
+    const jumps = {
+      id: 'f3', title: 'Cargos', step_by_step: true,
+      questions: [
+        { id: 'cargo', type: 'SINGLE_CHOICE', label: 'Cargo', order: 0, required: true, options: ['A', 'B', 'C'],
+          branch_rules: [{ option_index: 2, action: 'GO_TO', next_question_id: 'escala' }] },
+        { id: 'detalle', type: 'TEXT', label: 'Detalle', order: 1, required: false },
+        { id: 'escala', type: 'TEXT', label: 'Escala', order: 2, required: false },
+      ],
+    };
+    const path = (option: string) => {
+      sessionStorage.clear();
+      const { component } = open({ fetchPublicForm: () => of(jumps) });
+      component.acceptConsent();
+      component.setAnswer('cargo', option);
+      const seen: string[] = [];
+      for (let i = 0; i < 2; i++) { component.onSubmit(); seen.push(component.currentQuestion()!.id); if (component.isLastStep?.()) break; }
+      return seen;
+    };
+    expect(path('A')).toEqual(['detalle', 'escala']);
+    expect(path('C')).toEqual(['escala']);
+  });
+});

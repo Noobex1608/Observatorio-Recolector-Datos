@@ -131,6 +131,8 @@ export interface ProjectZone {
     email: string;
     role: string;
   }>;
+  /** Supervisor que reparte los encuestadores de la zona. */
+  supervisor?: { id: number; name: string } | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -148,6 +150,7 @@ export interface ProjectZonePayload {
   target_responses?: number | null;
   assigned_count?: number | null;
   assigned_user_ids?: number[];
+  supervisor_id?: number | null;
 }
 
 @Injectable({

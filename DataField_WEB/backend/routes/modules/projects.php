@@ -26,6 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/{id}', [ProjectController::class, 'update']);
     Route::delete('/{id}', [ProjectController::class, 'destroy']);
     Route::get('/{projectId}/supervision/collectors', [ProjectSupervisionController::class, 'collectors']);
+    Route::get('/{projectId}/supervision/map', [ProjectSupervisionController::class, 'map']);
     Route::get('/{projectId}/supervision/collectors/{userId}', [ProjectSupervisionController::class, 'route'])->whereNumber('userId');
 
     // Avisos por correo de las respuestas de todos los formularios del proyecto (líder)

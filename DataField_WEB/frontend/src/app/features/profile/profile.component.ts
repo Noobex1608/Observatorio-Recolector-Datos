@@ -202,8 +202,6 @@ export class ProfileComponent implements OnInit {
   }
 
   getRoleLabel(): string {
-    if (this.user()?.rol === 'SUPER_ADMIN') return 'profile.roles.superAdmin';
-    if (this.user()?.rol === 'ADMIN') return 'profile.roles.admin';
-    return this.user()?.rol === 'PROJECT' ? 'profile.roles.projectLeader' : 'profile.roles.user';
+    return `roles.${this.user()?.rol ?? 'RECOLECTOR'}`;
   }
 }

@@ -197,6 +197,11 @@
                       }
 
                       @if (vm.canManageForm(form)) {
+                        <button mat-menu-item type="button" (click)="vm.returnToDraft(form)" [disabled]="vm.actionLoading() === form.id">
+                          <mat-icon>edit_note</mat-icon>
+                          <span>{{ 'forms.dashboard.actions.returnToDraft' | translate }}</span>
+                        </button>
+
                         <button mat-menu-item type="button" (click)="vm.openShareModal(form.id)">
                           <mat-icon>group_add</mat-icon>
                           <span>{{ 'common.buttons.share' | translate }}</span>
@@ -309,6 +314,13 @@
                     <mat-icon>edit</mat-icon>
                     <span>{{ 'forms.dashboard.actions.edit' | translate }}</span>
                   </a>
+                }
+
+                @if (form.state === 'ARCHIVED' && vm.canManageForm(form)) {
+                  <button mat-menu-item type="button" (click)="vm.returnToDraft(form)" [disabled]="vm.actionLoading() === form.id">
+                    <mat-icon>edit_note</mat-icon>
+                    <span>{{ 'forms.dashboard.actions.returnToDraft' | translate }}</span>
+                  </button>
                 }
 
                 @if (vm.canManageForm(form)) {

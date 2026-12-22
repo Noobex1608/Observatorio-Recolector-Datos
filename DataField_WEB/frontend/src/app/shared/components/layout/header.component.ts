@@ -477,6 +477,7 @@ export class HeaderComponent {
       SUPER_ADMIN: 'profile.roles.superAdmin',
       ADMIN: 'profile.roles.admin',
       PROJECT: 'profile.roles.project',
+      SUPERVISOR: 'roles.SUPERVISOR',
       RECOLECTOR: 'profile.roles.recolector',
     };
 

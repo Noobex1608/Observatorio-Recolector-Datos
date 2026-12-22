@@ -245,4 +245,43 @@ class ZoneAssignmentRulesTest extends TestCase
             ->assertJsonPath('0.zones_progress.0.target_responses', 10)
             ->assertJsonPath('0.zones_progress.0.responses_count', 3);
     }
+
+    public function test_supervisor_only_distributes_collectors_in_the_zones_given_by_the_leader(): void
+    {
+        $member = $this->teamMember();
+        $supervisor = User::factory()->create(['rol' => User::ROLE_SUPERVISOR]);
+        $outsider = User::factory()->create(['rol' => User::ROLE_SUPERVISOR]);
+        $this->project->supervisors()->attach($supervisor->id);
+        $url = "/api/projects/{$this->project->id}/zones";
+
+        Sanctum::actingAs($this->leader);
+        $this->postJson($url, $this->zonePayload('Ajena', [], ['supervisor_id' => $outsider->id]))->assertStatus(422)
+            ->assertJsonPath('message', 'El supervisor de la zona debe ser uno de los supervisores del proyecto.');
+        $own = $this->postJson($url, $this->zonePayload('Propia', [], ['supervisor_id' => $supervisor->id]))
+            ->assertCreated()->assertJsonPath('supervisor.id', $supervisor->id)->json('id');
+        $other = $this->postJson($url, $this->zonePayload('Otra', []))->assertCreated()->json('id');
+        // Una edición que no menciona al supervisor (versiones anteriores de la web) lo conserva.
+        $this->putJson("{$url}/{$own}", $this->zonePayload('Propia', []))->assertOk()->assertJsonPath('supervisor.id', $supervisor->id);
+
+        $assign = fn (string $zone, array $ids) => $this->postJson("/api/projects/{$this->project->id}/zones/bulk-assign", [
+            'assignments' => [['zone_id' => $zone, 'user_ids' => $ids]],
+        ]);
+        Sanctum::actingAs($outsider);
+        $assign($own, [$member->id])->assertForbidden();
+
+        Sanctum::actingAs($supervisor);
+        $this->getJson("/api/projects/{$this->project->id}/collectors")->assertOk()->assertJsonPath('0.id', $member->id);
+        $this->getJson("/api/projects/{$this->project->id}/collectors/candidates")->assertForbidden();
+        $assign($own, [$member->id])->assertOk();
+        $this->assertDatabaseHas('form_user_shares', ['form_id' => $this->form->id, 'user_id' => $member->id]);
+        $assign($own, [])->assertOk();
+        $this->assertDatabaseMissing('form_user_shares', ['form_id' => $this->form->id, 'user_id' => $member->id]);
+        $assign($other, [$member->id])->assertForbidden();
+        $this->putJson("{$url}/{$own}", $this->zonePayload('Propia', []))->assertForbidden();
+
+        // Al dejar de supervisar el proyecto, deja también sus zonas.
+        Sanctum::actingAs($this->leader);
+        $this->putJson("/api/projects/{$this->project->id}", ['name' => 'Proyecto de zonas', 'supervisor_ids' => []])->assertOk();
+        $this->assertNull(ProjectZone::find($own)->supervisor_id);
+    }
 }

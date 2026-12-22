@@ -28,11 +28,21 @@ class FormFlowEngine
         $positions = $questionsByOrder->pluck('id')->flip()->all();
         $targets = [];
         foreach ($questionsByOrder as $question) {
+            $leaving = 0;
+            $jumps = [];
             foreach ($question->branch_rules ?? [] as $rule) {
-                if (($rule['action'] ?? (isset($rule['next_question_id']) ? 'GO_TO' : 'CONTINUE')) === 'GO_TO'
-                    && isset($rule['next_question_id'])) {
-                    $targets[$rule['next_question_id']] = true;
+                $action = $rule['action'] ?? (isset($rule['next_question_id']) ? 'GO_TO' : 'CONTINUE');
+                if ($action === 'GO_TO' && isset($rule['next_question_id'])) {
+                    $jumps[$rule['next_question_id']] = true;
+                    $leaving++;
+                } elseif ($action === 'END_FORM') {
+                    $leaving++;
                 }
+            }
+            // Solo es un camino exclusivo si ninguna opción sigue con la pregunta siguiente; si alguna
+            // continúa, el destino es un punto común al que también se llega en orden.
+            if ($leaving >= count($question->options ?? [])) {
+                $targets += $jumps;
             }
         }
 

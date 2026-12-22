@@ -1,7 +1,8 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { A11yModule } from '@angular/cdk/a11y';
 import { MatCardModule } from '@angular/material/card';
@@ -54,6 +55,7 @@ interface MemberSlot {
   imports: [
     A11yModule,
     CommonModule,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -214,27 +216,35 @@ interface MemberSlot {
         <div class="loading-state">
           <mat-spinner diameter="36"></mat-spinner>
         </div>
-      } @else {
+      } @else if (!creatingProject()) {
+        <!-- Mientras se crea un proyecto no se muestran los demás: así no se confunden. -->
+        <h2 class="project-list-title">{{ 'projects.page.existing' | translate: { count: projects().length } }}</h2>
         <div class="projects-layout">
           <div class="project-list">
             @for (project of projects(); track project.id) {
               <button
                 type="button"
                 class="project-row"
+                [id]="'project-row-' + project.id"
                 [class.active]="selectedProject()?.id === project.id"
-                (click)="selectProject(project)"
+                [attr.aria-expanded]="selectedProject()?.id === project.id"
+                (click)="toggleProject(project)"
               >
+                <mat-icon class="project-chevron" aria-hidden="true">expand_more</mat-icon>
                 <span>
                   <strong>{{ project.name }}</strong>
                   <small>{{ project.description || ('projects.noDescription' | translate) }}</small>
                 </span>
                 <em>{{ 'projects.formsCount' | translate: { count: project.forms_count ?? 0 } }}</em>
               </button>
+              @if (selectedProject()?.id === project.id) {
+                <ng-container [ngTemplateOutlet]="projectPanel" />
+              }
             } @empty {
               <div class="empty-state">
                 <mat-icon>folder_open</mat-icon>
                 <p>{{ 'projects.noVisible' | translate }}</p>
-                @if (canManageProjects() && !creatingProject()) {
+                @if (canManageProjects()) {
                   <button mat-stroked-button type="button" (click)="openCreateProject()">
                     <mat-icon>add</mat-icon>
                     {{ 'projects.page.createFirst' | translate }}
@@ -244,6 +254,7 @@ interface MemberSlot {
             }
           </div>
 
+          <ng-template #projectPanel>
           @if (selectedProject(); as project) {
             <mat-card class="project-panel">
               <div class="panel-header">
@@ -540,6 +551,7 @@ interface MemberSlot {
                           @if (showAddExisting()) {
                             <div class="collector-preview">
                               <strong>{{ 'projects.page.collectors.addExistingTitle' | translate }}</strong>
+                              <small class="muted">{{ 'projects.page.collectors.addExistingHint' | translate }}</small>
                               <input class="collector-search" type="search" [placeholder]="'projects.page.collectors.searchCandidates' | translate"
                                 [value]="candidateSearch()" (input)="onCandidateSearch($event)" [attr.aria-label]="'projects.page.collectors.searchCandidatesLabel' | translate" />
                               @for (candidate of candidates(); track candidate.id) {
@@ -702,11 +714,12 @@ interface MemberSlot {
                       @if (showZoneForm()) {
                         <mat-card class="zone-builder-card">
                           <mat-card-header>
-                            <mat-card-title>{{ (editingZone() ? 'projects.zones.editZone' : 'projects.zones.addZone') | translate }}</mat-card-title>
+                            <mat-card-title>{{ (!editingZone() ? 'projects.zones.addZone' : canLeadSelectedProject() ? 'projects.zones.editZone' : 'projects.page.zones.assignCollectors') | translate }}</mat-card-title>
                           </mat-card-header>
 
                           <mat-card-content class="zone-form-content">
                             <form [formGroup]="zoneForm" class="zone-inputs">
+                              @if (canLeadSelectedProject()) {
                               <div class="form-grid">
                                 <mat-form-field appearance="outline">
                                   <mat-label>{{ 'projects.zones.zoneName' | translate }} *</mat-label>
@@ -727,7 +740,19 @@ interface MemberSlot {
                                   <mat-label>{{ 'projects.zones.zoneDescription' | translate }}</mat-label>
                                   <input matInput formControlName="description" [placeholder]="'projects.page.zones.notesPlaceholder' | translate" />
                                 </mat-form-field>
+
+                                <mat-form-field appearance="outline">
+                                  <mat-label>{{ 'projects.page.zones.supervisor' | translate }}</mat-label>
+                                  <mat-select formControlName="supervisor_id">
+                                    <mat-option [value]="null">{{ 'projects.page.zones.noSupervisor' | translate }}</mat-option>
+                                    @for (supervisor of project.supervisors ?? []; track supervisor.id) {
+                                      <mat-option [value]="supervisor.id">{{ supervisor.name }}</mat-option>
+                                    }
+                                  </mat-select>
+                                  <mat-hint>{{ ((project.supervisors ?? []).length ? 'projects.page.zones.supervisorHint' : 'projects.page.zones.supervisorEmpty') | translate }}</mat-hint>
+                                </mat-form-field>
                               </div>
+                              }
 
                               <!-- Asignación Híbrida de Encuestadores para 100+ Personas -->
                               <div class="enumerators-picker">
@@ -779,7 +804,8 @@ interface MemberSlot {
                                 </div>
                               </div>
 
-                              <!-- Mapa de Delimitación GPS -->
+                              <!-- Mapa de Delimitación GPS: el supervisor solo reparte encuestadores. -->
+                              @if (canLeadSelectedProject()) {
                               <div class="map-wrapper">
                                 <h4>
                                   <mat-icon>location_searching</mat-icon>
@@ -794,6 +820,7 @@ interface MemberSlot {
                                   (geofenceChange)="onGeofenceChange($event)"
                                 ></app-map-geofence-selector>
                               </div>
+                              }
                             </form>
                           </mat-card-content>
 
@@ -834,6 +861,9 @@ interface MemberSlot {
                                 }
                               </div>
 
+                              @if (zone.supervisor) {
+                                <p class="muted">{{ 'projects.page.zones.supervisorValue' | translate: { name: zone.supervisor.name } }}</p>
+                              }
                               <div class="zone-users">
                                 <strong>
                                   <mat-icon>groups</mat-icon>
@@ -858,6 +888,13 @@ interface MemberSlot {
                                 <button mat-button color="warn" type="button" (click)="deleteZone(zone)">
                                   <mat-icon>delete</mat-icon>
                                   {{ 'common.buttons.delete' | translate }}
+                                </button>
+                              </mat-card-actions>
+                            } @else if (authService.isSupervisor() && zone.supervisor?.id === currentUserId()) {
+                              <mat-card-actions align="end">
+                                <button mat-button type="button" (click)="editZone(zone)">
+                                  <mat-icon>person_add</mat-icon>
+                                  {{ 'projects.page.zones.assignCollectors' | translate }}
                                 </button>
                               </mat-card-actions>
                             }
@@ -952,12 +989,8 @@ interface MemberSlot {
                 </mat-card-actions>
               }
             </mat-card>
-          } @else {
-            <mat-card class="project-panel empty-panel">
-              <mat-icon>ads_click</mat-icon>
-              <p>{{ 'projects.selectPrompt' | translate }}</p>
-            </mat-card>
           }
+          </ng-template>
         </div>
       }
 
@@ -1326,11 +1359,12 @@ interface MemberSlot {
         color: var(--text-secondary);
       }
 
+      .project-list-title {
+        margin: 0;
+        font-size: 1.1rem;
+      }
+
       .projects-layout {
-        display: grid;
-        grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-        gap: 1.1rem;
-        align-items: start;
         min-width: 0;
       }
 
@@ -1340,6 +1374,7 @@ interface MemberSlot {
 
       .project-list {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.5rem;
         padding: 0.75rem;
         border: 1px solid var(--card-border);
@@ -1361,6 +1396,10 @@ interface MemberSlot {
         cursor: pointer;
         transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
       }
+
+      .project-row > span { flex: 1; }
+      .project-chevron { flex: none; transition: transform var(--transition-fast); }
+      .project-row.active .project-chevron { transform: rotate(180deg); }
 
       .project-row.active,
       .project-row:hover {
@@ -1530,6 +1569,7 @@ interface MemberSlot {
       .collector-invalid { color: #b91c1c; }
       .collector-preview { display: grid; gap: .6rem; margin: .8rem 0; padding: .75rem; background: var(--bg-secondary); border-radius: var(--radius-md); }
       .collector-preview button { justify-self: start; }
+      .collector-preview .collector-search { width: 100%; }
       .collector-form { display: flex; gap: .5rem; align-items: center; }
 
       .sheet-subheading { margin: .75rem 0 0; font-size: 1rem; font-weight: 700; color: var(--text-primary); }
@@ -1952,13 +1992,6 @@ interface MemberSlot {
       }
 
       @media (max-width: 1600px) {
-        .projects-layout {
-          grid-template-columns: minmax(0, 1fr);
-        }
-
-        .project-list {
-          grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-        }
       }
 
       @media (max-width: 1250px) {
@@ -2515,6 +2548,7 @@ export class ProjectListComponent implements OnInit {
     geometry_json: [null as any],
     target_responses: [null as number | null],
     assigned_count: [null as number | null],
+    supervisor_id: [null as number | null],
   });
 
   ngOnInit(): void {
@@ -2535,8 +2569,10 @@ export class ProjectListComponent implements OnInit {
         this.projects.set(projects);
         this.loading.set(false);
         if (projects.length > 0 && !this.selectedProject()) {
+          // La lista empieza plegada: solo se abre el proyecto del enlace o el único que hay.
           const requestedProject = projects.find((project) => project.id === this.route.snapshot.queryParamMap.get('project'));
-          this.selectProject(requestedProject ?? projects[0]);
+          const initial = requestedProject ?? (projects.length === 1 ? projects[0] : null);
+          if (initial) this.selectProject(initial);
         }
       },
       error: () => {
@@ -2808,6 +2844,16 @@ export class ProjectListComponent implements OnInit {
     });
   }
 
+  /** Clic en la lista: despliega el proyecto o lo pliega si ya estaba abierto. */
+  toggleProject(project: Project): void {
+    if (this.selectedProject()?.id !== project.id) {
+      this.selectProject(project);
+      return;
+    }
+    this.cancelZoneForm();
+    this.selectedProject.set(null);
+  }
+
   selectProject(project: Project): void {
     const changedProject = this.selectedProject()?.id !== project.id;
     this.collectorFile.set(null);
@@ -2820,11 +2866,14 @@ export class ProjectListComponent implements OnInit {
       this.collectorSearch.set('');
       this.showAddExisting.set(false);
       this.selectedCandidateIds.set([]);
+      this.cancelZoneForm();
     }
     this.projectService.getProject(project.id).subscribe({
       next: (detail) => {
         this.selectedProject.set(detail);
-        if (this.canAssignMembers()) this.loadCollectors(detail.id);
+        // Al plegarse el proyecto anterior la fila puede quedar fuera de la pantalla.
+        if (changedProject) setTimeout(() => document.getElementById(`project-row-${detail.id}`)?.scrollIntoView({ block: 'nearest' }));
+        if (this.canAssignMembers() || this.authService.isSupervisor()) this.loadCollectors(detail.id);
         else this.collectors.set([]);
         this.loadAllEnumerators(detail.id);
         this.loadTechnicalSheet(detail.id);
@@ -3081,6 +3130,7 @@ export class ProjectListComponent implements OnInit {
       geometry_json: null,
       target_responses: null,
       assigned_count: null,
+      supervisor_id: null,
     });
     this.showZoneForm.set(true);
   }
@@ -3102,6 +3152,7 @@ export class ProjectListComponent implements OnInit {
       geometry_json: zone.geometry_json ?? null,
       target_responses: zone.target_responses ?? null,
       assigned_count: zone.assigned_count ?? (assignedIds.length || null),
+      supervisor_id: zone.supervisor?.id ?? null,
     });
 
     this.showZoneForm.set(true);
@@ -3207,10 +3258,13 @@ export class ProjectListComponent implements OnInit {
       target_responses: val.target_responses ?? null,
       assigned_count: val.assigned_count ?? (this.selectedEnumeratorIds().length || null),
       assigned_user_ids: this.selectedEnumeratorIds(),
+      supervisor_id: val.supervisor_id ?? null,
     };
 
     const currentZone = this.editingZone();
-    const req = currentZone
+    const req: Observable<unknown> = currentZone && !this.canLeadSelectedProject()
+      ? this.projectService.bulkAssignZones(project.id, [{ zone_id: currentZone.id!, user_ids: this.selectedEnumeratorIds() }])
+      : currentZone
       ? this.projectService.updateProjectZone(project.id, currentZone.id!, payload)
       : this.projectService.createProjectZone(project.id, payload);
 

@@ -172,110 +172,108 @@
           }
         }
 
-        <section class="question-palette" aria-labelledby="palette-title">
-          <div class="ribbon-summary">
-            <div>
-              <h2 id="palette-title">{{ 'forms.builder.editMenu' | translate }}</h2>
-              <p>
-                {{ 'forms.builder.questionCount' | translate: { count: vm.questionsCount() } }}
-                @if (vm.incompleteQuestionIds().size > 0) {
-                  · <span class="incomplete-text">{{ 'forms.builder.page.incomplete' | translate: { count: vm.incompleteQuestionIds().size } }}</span>
-                }
-              </p>
-            </div>
-
-            <div class="palette-actions">
-              @if (vm.sections().length > 0) {
-                <label class="palette-target">
-                  <span>{{ 'forms.builder.page.addIn' | translate }}</span>
-                  <select
-                    [ngModel]="paletteTargetSection()"
-                    (ngModelChange)="paletteSection.set($event)"
-                    [disabled]="vm.isSaving() || !vm.canEditQuestions()"
-                  >
-                    @for (section of vm.sections(); track section.tempId; let i = $index) {
-                      <option [ngValue]="section.tempId">{{ i + 1 }}. {{ section.title || ('forms.builder.untitledSection' | translate) }}</option>
-                    }
-                    <option [ngValue]="noSection">{{ 'forms.builder.unassignedSection' | translate }}</option>
-                  </select>
-                </label>
+        <div class="excel-actions" role="group" [attr.aria-label]="'forms.builder.page.excelGroup' | translate">
+          <input
+            #importFile
+            class="visually-hidden"
+            type="file"
+            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+            tabindex="-1"
+            aria-hidden="true"
+            [attr.aria-label]="'forms.builder.page.excelFile' | translate"
+            (change)="onImportFile($event)"
+          />
+          <button
+            id="import-excel-button"
+            class="text-button"
+            type="button"
+            (click)="chooseImportFile(importFile)"
+            [disabled]="importBusy() || vm.isSaving() || !vm.canEditQuestions()"
+          >
+            <span class="material-icons" aria-hidden="true">upload_file</span>
+            {{ importBusy() ? ('forms.builder.page.checkingFile' | translate) : ('forms.builder.page.importExcel' | translate) }}
+          </button>
+          <button class="text-button" type="button" (click)="downloadTemplate()" [disabled]="excelBusy()">
+            <span class="material-icons" aria-hidden="true">description</span>
+            {{ 'forms.builder.page.downloadTemplate' | translate }}
+          </button>
+          @if (vm.formId()) {
+            <button class="text-button" type="button" (click)="exportInstrument()" [disabled]="excelBusy() || vm.isDirty()"
+              [attr.aria-describedby]="vm.isDirty() ? 'export-dirty-hint' : null">
+              <span class="material-icons" aria-hidden="true">download</span>
+              {{ 'forms.builder.page.exportExcel' | translate }}
+            </button>
+          }
+          <details class="kobo-menu">
+            <summary class="text-button">
+              <span class="material-icons" aria-hidden="true">swap_horiz</span>
+              {{ 'forms.builder.page.koboFormat' | translate }}
+            </summary>
+            <div class="kobo-menu-panel">
+              <p class="field-hint">{{ 'forms.builder.page.koboHint' | translate }}</p>
+              <button class="text-button" type="button" (click)="downloadTemplate('xlsform')" [disabled]="excelBusy()">
+                <span class="material-icons" aria-hidden="true">description</span>
+                {{ 'forms.builder.page.xlsformTemplate' | translate }}
+              </button>
+              @if (vm.formId()) {
+                <button class="text-button" type="button" (click)="exportInstrument('xlsform')" [disabled]="excelBusy() || vm.isDirty()">
+                  <span class="material-icons" aria-hidden="true">download</span>
+                  {{ 'forms.builder.page.exportXlsform' | translate }}
+                </button>
               }
-              <div class="add-menu-anchor">
-                <button
-                  id="add-trigger-palette"
-                  class="btn btn-primary"
-                  type="button"
-                  aria-haspopup="true"
-                  [attr.aria-expanded]="openAddMenu() === 'palette'"
-                  aria-controls="add-menu-palette"
-                  (click)="toggleAddMenu('palette')"
+            </div>
+          </details>
+          @if (vm.formId() && vm.isDirty()) {
+            <span id="export-dirty-hint" class="field-hint-inline">{{ 'forms.builder.page.saveToExport' | translate }}</span>
+          }
+        </div>
+
+        <section class="question-palette" aria-labelledby="palette-title">
+          <h2 id="palette-title" class="visually-hidden">{{ 'forms.builder.editMenu' | translate }}</h2>
+          <div class="palette-actions">
+            @if (vm.sections().length > 0) {
+              <label class="palette-target">
+                <span>{{ 'forms.builder.page.addIn' | translate }}</span>
+                <select
+                  [ngModel]="paletteTargetSection()"
+                  (ngModelChange)="paletteSection.set($event)"
                   [disabled]="vm.isSaving() || !vm.canEditQuestions()"
                 >
-                  <span class="material-icons" aria-hidden="true">add</span>
-                  {{ 'forms.builder.addQuestion' | translate }}
-                  <span class="material-icons" aria-hidden="true">expand_more</span>
-                </button>
-                @if (openAddMenu() === 'palette') {
-                  <ng-container *ngTemplateOutlet="addMenu; context: { $implicit: 'palette' }"></ng-container>
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="excel-actions" role="group" [attr.aria-label]="'forms.builder.page.excelGroup' | translate">
-            <input
-              #importFile
-              class="visually-hidden"
-              type="file"
-              accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-              tabindex="-1"
-              aria-hidden="true"
-              [attr.aria-label]="'forms.builder.page.excelFile' | translate"
-              (change)="onImportFile($event)"
-            />
+                  @for (section of vm.sections(); track section.tempId; let i = $index) {
+                    <option [ngValue]="section.tempId">{{ i + 1 }}. {{ section.title || ('forms.builder.untitledSection' | translate) }}</option>
+                  }
+                  <option [ngValue]="noSection">{{ 'forms.builder.unassignedSection' | translate }}</option>
+                </select>
+              </label>
+            }
             <button
-              id="import-excel-button"
-              class="text-button"
+              class="btn btn-secondary"
               type="button"
-              (click)="chooseImportFile(importFile)"
-              [disabled]="importBusy() || vm.isSaving() || !vm.canEditQuestions()"
+              (click)="addSection()"
+              [disabled]="vm.isSaving() || !vm.canEditQuestions()"
             >
-              <span class="material-icons" aria-hidden="true">upload_file</span>
-              {{ importBusy() ? ('forms.builder.page.checkingFile' | translate) : ('forms.builder.page.importExcel' | translate) }}
+              <span class="material-icons" aria-hidden="true">create_new_folder</span>
+              {{ 'forms.builder.addSection' | translate }}
             </button>
-            <button class="text-button" type="button" (click)="downloadTemplate()" [disabled]="excelBusy()">
-              <span class="material-icons" aria-hidden="true">description</span>
-              {{ 'forms.builder.page.downloadTemplate' | translate }}
-            </button>
-            @if (vm.formId()) {
-              <button class="text-button" type="button" (click)="exportInstrument()" [disabled]="excelBusy() || vm.isDirty()"
-                [attr.aria-describedby]="vm.isDirty() ? 'export-dirty-hint' : null">
-                <span class="material-icons" aria-hidden="true">download</span>
-                {{ 'forms.builder.page.exportExcel' | translate }}
+            <div class="add-menu-anchor">
+              <button
+                id="add-trigger-palette"
+                class="btn btn-primary"
+                type="button"
+                aria-haspopup="true"
+                [attr.aria-expanded]="openAddMenu() === 'palette'"
+                aria-controls="add-menu-palette"
+                (click)="toggleAddMenu('palette')"
+                [disabled]="vm.isSaving() || !vm.canEditQuestions()"
+              >
+                <span class="material-icons" aria-hidden="true">add</span>
+                {{ 'forms.builder.addQuestion' | translate }}
+                <span class="material-icons" aria-hidden="true">expand_more</span>
               </button>
-            }
-            <details class="kobo-menu">
-              <summary class="text-button">
-                <span class="material-icons" aria-hidden="true">swap_horiz</span>
-                {{ 'forms.builder.page.koboFormat' | translate }}
-              </summary>
-              <div class="kobo-menu-panel">
-                <p class="field-hint">{{ 'forms.builder.page.koboHint' | translate }}</p>
-                <button class="text-button" type="button" (click)="downloadTemplate('xlsform')" [disabled]="excelBusy()">
-                  <span class="material-icons" aria-hidden="true">description</span>
-                  {{ 'forms.builder.page.xlsformTemplate' | translate }}
-                </button>
-                @if (vm.formId()) {
-                  <button class="text-button" type="button" (click)="exportInstrument('xlsform')" [disabled]="excelBusy() || vm.isDirty()">
-                    <span class="material-icons" aria-hidden="true">download</span>
-                    {{ 'forms.builder.page.exportXlsform' | translate }}
-                  </button>
-                }
-              </div>
-            </details>
-            @if (vm.formId() && vm.isDirty()) {
-              <span id="export-dirty-hint" class="field-hint-inline">{{ 'forms.builder.page.saveToExport' | translate }}</span>
-            }
+              @if (openAddMenu() === 'palette') {
+                <ng-container *ngTemplateOutlet="addMenu; context: { $implicit: 'palette' }"></ng-container>
+              }
+            </div>
           </div>
 
           @if (vm.questions().length > 0 || vm.sections().length > 0) {
@@ -305,14 +303,20 @@
                   }
                 </ol>
               </nav>
+              <p>
+                {{ 'forms.builder.questionCount' | translate: { count: vm.questionsCount() } }}
+                @if (vm.incompleteQuestionIds().size > 0) {
+                  · <span class="incomplete-text">{{ 'forms.builder.page.incomplete' | translate: { count: vm.incompleteQuestionIds().size } }}</span>
+                }
+              </p>
               <div class="view-actions">
-                <button class="text-button" type="button" (click)="expandAll()">
+                <button class="icon-button" type="button" (click)="expandAll()"
+                  [title]="'forms.builder.page.expandAll' | translate" [attr.aria-label]="'forms.builder.page.expandAll' | translate">
                   <span class="material-icons" aria-hidden="true">unfold_more</span>
-                  {{ 'forms.builder.page.expandAll' | translate }}
                 </button>
-                <button class="text-button" type="button" (click)="collapseAll()">
+                <button class="icon-button" type="button" (click)="collapseAll()"
+                  [title]="'forms.builder.page.collapseAll' | translate" [attr.aria-label]="'forms.builder.page.collapseAll' | translate">
                   <span class="material-icons" aria-hidden="true">unfold_less</span>
-                  {{ 'forms.builder.page.collapseAll' | translate }}
                 </button>
               </div>
             </div>
@@ -320,18 +324,6 @@
         </section>
 
         <section class="questions-section" [attr.aria-label]="'forms.builder.page.questionsLabel' | translate">
-          <div class="section-actions">
-            <button
-              class="text-button"
-              type="button"
-              (click)="addSection()"
-              [disabled]="vm.isSaving() || !vm.canEditQuestions()"
-            >
-              <span class="material-icons" aria-hidden="true">create_new_folder</span>
-              {{ 'forms.builder.addSection' | translate }}
-            </button>
-          </div>
-
           @if (vm.questions().length === 0 && vm.sections().length === 0) {
             <div class="empty-state">
               <span class="material-icons" aria-hidden="true">playlist_add</span>

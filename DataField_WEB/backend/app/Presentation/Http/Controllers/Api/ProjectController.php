@@ -217,6 +217,10 @@ class ProjectController extends Controller
             }
             $project->{$relation}()->sync($data[$key] ?? []);
         }
+        if (array_key_exists('supervisor_ids', $data)) {
+            // Quien deja de supervisar el proyecto deja también sus zonas.
+            $project->zones()->whereNotIn('supervisor_id', $data['supervisor_ids'] ?? [])->update(['supervisor_id' => null]);
+        }
     }
 
     /** Roles que quien administra puede poner como líder: un ADMIN no asigna superadministradores. */

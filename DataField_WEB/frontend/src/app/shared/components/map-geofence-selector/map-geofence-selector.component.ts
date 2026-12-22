@@ -935,16 +935,8 @@ export class MapGeofenceSelectorComponent implements AfterViewInit, OnDestroy {
     this.localLat.set(centerLat);
     this.localLng.set(centerLng);
 
-    // Garantizar que el círculo quede completamente removido en Modo Manzana
-    if (this.geofenceCircle) {
-      this.geofenceCircle.setRadius(0);
-      if (this.map && this.map.hasLayer(this.geofenceCircle)) {
-        this.map.removeLayer(this.geofenceCircle);
-      }
-    }
-    if (this.marker) {
-      this.marker.setLatLng([centerLat, centerLng]);
-    }
+    // En modo manzana no hay marcador ni círculo: la zona son las manzanas elegidas.
+    this.updateMarkerAndCircle(false);
 
     if (restoring) return;
     this.updateZoneName(name);
@@ -1510,6 +1502,9 @@ export class MapGeofenceSelectorComponent implements AfterViewInit, OnDestroy {
 
     if (this.marker) {
       this.marker.setLatLng(latLng);
+      // El marcador solo sirve para ubicar el centro del radio circular.
+      if (this.isManzanaGeofence()) this.marker.remove();
+      else this.marker.addTo(this.map);
     }
 
     if (this.geofenceCircle) {

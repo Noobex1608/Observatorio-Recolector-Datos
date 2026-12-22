@@ -26,6 +26,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\SerializeFormMutation::c
     Route::post('/{id}/clone', [FormController::class, 'cloneForm']);
     Route::post('/{id}/deploy', [FormController::class, 'deploy']); // change to DEPLOYED
     Route::post('/{id}/archive', [FormController::class, 'archive']); // change to ARCHIVED
+    Route::post('/{id}/draft', [FormController::class, 'returnToDraft']); // ARCHIVED sin respuestas -> DRAFT
     // La ficha técnica es una por proyecto; desde el formulario solo se consulta la de su proyecto.
     Route::get('/{id}/technical-sheet', [FormTechnicalSheetController::class, 'show']);
     // Ficha técnica metodológica propia de cada formulario; la valida el líder o el delegado del proyecto.

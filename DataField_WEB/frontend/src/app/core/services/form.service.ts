@@ -313,6 +313,10 @@ export class FormService {
     return this.http.post<Form>(`${this.apiUrl}/${id}/archive`, {});
   }
 
+  returnToDraft(id: string): Observable<Form> {
+    return this.http.post<Form>(`${this.apiUrl}/${id}/draft`, {});
+  }
+
   createQuestion(formId: string, data: Partial<FormQuestion>): Observable<FormQuestion> {
     return this.http.post<FormQuestion>(`${this.apiUrl}/${formId}/questions`, data);
   }
